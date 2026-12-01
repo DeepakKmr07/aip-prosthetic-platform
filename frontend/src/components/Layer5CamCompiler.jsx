@@ -100,7 +100,17 @@ export default function Layer5CamCompiler({
   };
 
   const allChecked = safetyChecks.plate && safetyChecks.material && safetyChecks.post;
-  const basePrefix = api.baseUrl || '';
+  const triggerDownload = async (artifactType, defaultFilename, openInNewTab = false) => {
+    if (!activeCase || !latestBuild) return;
+    try {
+      await api.downloadFile(
+        `/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/${artifactType}`,
+        { defaultFilename, openInNewTab },
+      );
+    } catch {
+      // Errors surface via server status / browser download feedback
+    }
+  };
 
   return (
     <div className="space-y-3.5 select-none">
@@ -285,34 +295,34 @@ export default function Layer5CamCompiler({
           )}
 
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-            <a
-              href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/stl`}
+            <button
+              type="button"
+              onClick={() => triggerDownload('stl', `${activeCase.case_code}_build_${latestBuild.id}.stl`)}
               className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold"
             >
               <Download className="w-3.5 h-3.5" /> {t('dlStl')}
-            </a>
-            <a
-              href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/threemf`}
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerDownload('threemf', `${activeCase.case_code}_build_${latestBuild.id}.3mf`)}
               className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-stone-800 hover:bg-stone-900 text-white font-semibold"
             >
               <Download className="w-3.5 h-3.5" /> {t('dl3mf')}
-            </a>
-            <a
-              href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/annex_xiii`}
-              target="_blank"
-              rel="noreferrer"
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerDownload('annex_xiii', `annex_xiii_${activeCase.case_code}.html`, true)}
               className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 font-semibold"
             >
               <FileText className="w-3.5 h-3.5" /> {t('dlAnnex')}
-            </a>
-            <a
-              href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/dossier_json`}
-              target="_blank"
-              rel="noreferrer"
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerDownload('dossier_json', `dossier_${activeCase.case_code}.json`, true)}
               className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold"
             >
               <FileText className="w-3.5 h-3.5" /> {t('dlJson')}
-            </a>
+            </button>
           </div>
 
           {/* Stage B & C: Offline Slicer & Local Printer Bridge */}
@@ -346,32 +356,38 @@ export default function Layer5CamCompiler({
 
             <div className="flex flex-wrap gap-1.5">
               {latestBuild.slicer_profile_path && (
-                <a
-                  href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/slicer_ini`}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  onClick={() => triggerDownload('slicer_ini', `slicer_${activeCase.case_code}.ini`)}
                   className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-[10px]"
                 >
                   {t('dlIni')}
-                </a>
+                </button>
               )}
               {latestBuild.gcode_path && (
-                <a
-                  href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/gcode`}
+                <button
+                  type="button"
+                  onClick={() => triggerDownload('gcode', `${activeCase.case_code}_build_${latestBuild.id}.gcode`)}
                   className="px-2 py-1 rounded bg-teal-100 hover:bg-teal-200 text-teal-900 font-semibold text-[10px]"
                 >
                   {t('dlGcode')}
-                </a>
+                </button>
               )}
               {latestBuild.fab_bundle_path && (
-                <a
-                  href={`${basePrefix}/api/cases/${activeCase.id}/cam/builds/${latestBuild.id}/download/${
-                    latestBuild.fab_bundle_path.endsWith('.zip') ? 'central_fab_zip' : 'bambu_3mf'
-                  }`}
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerDownload(
+                      latestBuild.fab_bundle_path.endsWith('.zip') ? 'central_fab_zip' : 'bambu_3mf',
+                      latestBuild.fab_bundle_path.endsWith('.zip')
+                        ? `${activeCase.case_code}_central_fab.zip`
+                        : `${activeCase.case_code}.gcode.3mf`,
+                    )
+                  }
                   className="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 font-semibold text-[10px]"
                 >
                   {latestBuild.fab_bundle_path.endsWith('.zip') ? t('dlFabZip') : t('dlBambu3mf')}
-                </a>
+                </button>
               )}
             </div>
 

@@ -36,13 +36,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ALLOWED_ORIGINS,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
-)
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
 
 
 @app.middleware("http")
@@ -64,14 +63,26 @@ async def optional_basic_auth_guard(request: Request, call_next):
             return Response(
                 content="Authentication required",
                 status_code=401,
-                headers={"WWW-Authenticate": 'Basic realm="AiP Clinical Studio"'},
+                headers={
+                    "WWW-Authenticate": 'Basic realm="AiP Clinical Studio"',
+                    "Cache-Control": "no-store",
+                    **SECURITY_HEADERS,
+                },
             )
     response = await call_next(request)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "no-referrer")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    for hdr, val in SECURITY_HEADERS.items():
+        response.headers.setdefault(hdr, val)
     return response
+
+
+# Register CORSMiddleware AFTER optional_basic_auth_guard so CORS is outermost and attaches headers to 401 responses too
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 app.include_router(cases.router)
 app.include_router(registration.router)

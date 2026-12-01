@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'aip_api_base_url';
+const AUTH_STORAGE_KEY = 'aip_api_basic_auth';
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 export function normalizeApiBaseUrl(rawUrl) {
@@ -40,36 +41,121 @@ export function setApiBaseUrl(rawUrl) {
   return normalized;
 }
 
+function encodeBasicToken(username, password) {
+  const bytes = new TextEncoder().encode(`${username}:${password}`);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
+
+export function getApiBasicToken() {
+  try {
+    return window.sessionStorage.getItem(AUTH_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setApiCredentials(username, password) {
+  const user = (username || '').trim();
+  const pass = password || '';
+  try {
+    if (user && pass) {
+      window.sessionStorage.setItem(AUTH_STORAGE_KEY, encodeBasicToken(user, pass));
+    } else {
+      window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+export function clearApiCredentials() {
+  try {
+    window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+function buildAuthHeaders(existingHeaders = {}) {
+  const headers = new Headers(existingHeaders);
+  const token = getApiBasicToken();
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Basic ${token}`);
+  }
+  return headers;
+}
+
 async function request(url, options = {}) {
   const base = getApiBaseUrl();
-  const res = await fetch(`${base}${url}`, options);
+  const res = await fetch(`${base}${url}`, {
+    ...options,
+    headers: buildAuthHeaders(options.headers),
+  });
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
-      const err = await res.json();
-      if (typeof err.detail === 'string') {
-        message = err.detail;
-      } else if (err.detail && err.detail.issues) {
-        message = `${err.detail.message}: ${err.detail.issues.join(' ')}`;
-      } else if (err.detail && err.detail.message) {
-        message = err.detail.message;
+      const errBody = await res.json();
+      if (typeof errBody.detail === 'string') {
+        message = errBody.detail;
+      } else if (errBody.detail && errBody.detail.issues) {
+        message = `${errBody.detail.message}: ${errBody.detail.issues.join(' ')}`;
+      } else if (errBody.detail && errBody.detail.message) {
+        message = errBody.detail.message;
       }
     } catch {
       // keep default status error
     }
-    throw new Error(message);
+    const apiErr = new Error(message);
+    apiErr.status = res.status;
+    throw apiErr;
   }
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('application/json')) {
     return res.json();
   }
-  return res;
+  const err = new Error('Backend API did not return JSON');
+  err.status = 404;
+  throw err;
+}
+
+async function downloadFile(path, { defaultFilename = 'download.bin', openInNewTab = false } = {}) {
+  const base = getApiBaseUrl();
+  const res = await fetch(`${base}${path}`, {
+    method: 'GET',
+    headers: buildAuthHeaders(),
+  });
+  if (!res.ok) {
+    const err = new Error(`Download failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get('content-disposition') || '';
+  const match = disp.match(/filename="?([^";\n]+)"?/i);
+  const filename = match ? match[1] : defaultFilename;
+  const objUrl = URL.createObjectURL(blob);
+  if (openInNewTab) {
+    window.open(objUrl, '_blank', 'noopener,noreferrer');
+  } else {
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(objUrl), 20000);
 }
 
 export const api = {
   get baseUrl() {
     return getApiBaseUrl();
   },
+  downloadFile,
   getSpecs: (lang = 'en') => request(`/api/meta/specs?lang=${encodeURIComponent(lang)}`),
   listCases: () => request('/api/cases'),
   getCase: (id) => request(`/api/cases/${id}`),

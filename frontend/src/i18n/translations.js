@@ -334,6 +334,10 @@ export const TRANSLATIONS = {
     serverTunnelTip: 'Free remote HTTPS tunnel (run on your workstation):',
     serverOpenExplorer: 'Open Standalone Explorer',
     serverInvalidUrl: 'Enter a valid http:// or https:// URL (or leave empty).',
+    serverAuthUserLabel: 'API Username (if Basic Auth enabled)',
+    serverAuthPassLabel: 'API Password',
+    serverAuthRequired: 'Authentication required (401) — enter your API credentials.',
+    serverClearAuth: 'Clear Credentials',
     copyrightNotice: '© 2026 Deepak Kumar — All rights reserved.',
   },
   it: {
@@ -671,6 +675,10 @@ export const TRANSLATIONS = {
     serverTunnelTip: 'Tunnel HTTPS remoto gratuito (esegui su PC clinico):',
     serverOpenExplorer: 'Apri Esplora Architettura',
     serverInvalidUrl: 'Inserisci un URL http:// o https:// valido (o lascia vuoto).',
+    serverAuthUserLabel: 'Utente API (se Autenticazione Basic attiva)',
+    serverAuthPassLabel: 'Password API',
+    serverAuthRequired: 'Autenticazione richiesta (401) — inserisci le credenziali API.',
+    serverClearAuth: 'Cancella Credenziali',
     copyrightNotice: '© 2026 Deepak Kumar — Tutti i diritti riservati.',
   },
 };

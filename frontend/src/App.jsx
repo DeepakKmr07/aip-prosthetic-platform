@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Database, ExternalLink, Globe, Server, ShieldAlert, X } from 'lucide-react';
-import { api, getApiBaseUrl, setApiBaseUrl } from './api/client';
+import { api, clearApiCredentials, getApiBaseUrl, getApiBasicToken, setApiBaseUrl, setApiCredentials } from './api/client';
 import Layer1Intake from './components/Layer1Intake';
 import Layer2Landmarks from './components/Layer2Landmarks';
 import Layer3AiCopilot from './components/Layer3AiCopilot';
@@ -48,8 +48,11 @@ export default function App() {
   const [localSlicers, setLocalSlicers] = useState(null);
   const [showDataLab, setShowDataLab] = useState(false);
   const [backendOnline, setBackendOnline] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [showServerModal, setShowServerModal] = useState(false);
   const [serverUrlInput, setServerUrlInput] = useState(() => getApiBaseUrl());
+  const [authUserInput, setAuthUserInput] = useState('');
+  const [authPassInput, setAuthPassInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadingMesh, setLoadingMesh] = useState(false);
   const [toast, setToast] = useState(null);
@@ -72,15 +75,29 @@ export default function App() {
       setDatasetsSummary(ds);
       setLocalSlicers(sl);
       setBackendOnline(true);
+      setAuthRequired(false);
       setActiveCaseId((prev) => (prev || (list.length > 0 ? list[0].id : null)));
     } catch (err) {
-      setBackendOnline(false);
+      if (err.status === 401) {
+        setBackendOnline(true);
+        setAuthRequired(true);
+      } else {
+        setBackendOnline(false);
+        setAuthRequired(false);
+      }
       throw err;
     }
   }, [lang]);
 
   useEffect(() => {
-    loadBootstrap().catch((err) => notify(err.message, true));
+    loadBootstrap().catch((err) => {
+      if (err.status === 401) {
+        setShowServerModal(true);
+        notify(t('serverAuthRequired'), true);
+      } else if (!(err.status === 404 && !getApiBaseUrl())) {
+        notify(err.message, true);
+      }
+    });
   }, []);
 
   const handleSaveBackendUrl = async (overrideUrl) => {
@@ -91,6 +108,9 @@ export default function App() {
     } catch {
       notify(t('serverInvalidUrl'), true);
       return;
+    }
+    if (authUserInput.trim() && authPassInput) {
+      setApiCredentials(authUserInput.trim(), authPassInput);
     }
     setServerUrlInput(normalized);
     setActiveCaseId(null);
@@ -103,7 +123,12 @@ export default function App() {
       setShowServerModal(false);
       notify(t('serverOnline'));
     } catch (err) {
-      notify(err.message, true);
+      if (err.status === 401) {
+        setShowServerModal(true);
+        notify(t('serverAuthRequired'), true);
+      } else {
+        notify(err.message, true);
+      }
     } finally {
       setBusy(false);
     }
@@ -841,6 +866,51 @@ export default function App() {
                 </button>
               </div>
             </div>
+
+            {authRequired && (
+              <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                {t('serverAuthRequired')}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label className="font-semibold text-stone-700 block mb-1">{t('serverAuthUserLabel')}</label>
+                <input
+                  type="text"
+                  autoComplete="username"
+                  value={authUserInput}
+                  onChange={(e) => setAuthUserInput(e.target.value)}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-stone-700 block mb-1">{t('serverAuthPassLabel')}</label>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={authPassInput}
+                  onChange={(e) => setAuthPassInput(e.target.value)}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+
+            {getApiBasicToken() && (
+              <div className="flex justify-start">
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearApiCredentials();
+                    setAuthUserInput('');
+                    setAuthPassInput('');
+                  }}
+                  className="text-[11px] font-semibold text-red-700 hover:underline"
+                >
+                  {t('serverClearAuth')}
+                </button>
+              </div>
+            )}
 
             <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 text-[11px] space-y-1">
               <div className="font-semibold text-stone-700">{t('serverTunnelTip')}</div>

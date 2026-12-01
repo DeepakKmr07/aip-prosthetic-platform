@@ -320,16 +320,33 @@ def test_optional_basic_auth_guard_for_public_hosting(monkeypatch: pytest.Monkey
     import base64
 
     monkeypatch.setenv("AIP_BASIC_AUTH_USER", "clinician")
-    monkeypatch.setenv("AIP_BASIC_AUTH_PASSWORD", "secret-pass")
+    monkeypatch.setenv("AIP_BASIC_AUTH_PASSWORD", "P@ss:word#1")
 
     with TestClient(app) as client:
-        # Healthcheck stays public for Railway container probe
+        # Healthcheck stays public
         assert client.get("/api/health").status_code == 200
-        # API routes require Basic Auth when configured
-        assert client.get("/api/cases").status_code == 401
-        token = base64.b64encode(b"clinician:secret-pass").decode("ascii")
-        ok = client.get("/api/cases", headers={"Authorization": f"Basic {token}"})
+        # Cross-origin unauthenticated API request returns 401 WITH CORS + security headers
+        unauth = client.get(
+            "/api/cases",
+            headers={"Origin": "https://aip-studio.deepakofficial0796.workers.dev"},
+        )
+        assert unauth.status_code == 401
+        assert unauth.headers.get("access-control-allow-origin") == "https://aip-studio.deepakofficial0796.workers.dev"
+        assert unauth.headers.get("x-content-type-options") == "nosniff"
+        # Wrong password stays rejected
+        bad_token = base64.b64encode(b"clinician:wrong").decode("ascii")
+        assert client.get("/api/cases", headers={"Authorization": f"Basic {bad_token}"}).status_code == 401
+        # Valid credentials (with @ and : characters) succeed
+        token = base64.b64encode(b"clinician:P@ss:word#1").decode("ascii")
+        ok = client.get(
+            "/api/cases",
+            headers={
+                "Authorization": f"Basic {token}",
+                "Origin": "https://aip-studio.deepakofficial0796.workers.dev",
+            },
+        )
         assert ok.status_code == 200
+        assert ok.headers.get("access-control-allow-origin") == "https://aip-studio.deepakofficial0796.workers.dev"
 
 
 def test_adversarial_ssrf_parser_bombs_path_containment_and_headers(monkeypatch: pytest.MonkeyPatch):
