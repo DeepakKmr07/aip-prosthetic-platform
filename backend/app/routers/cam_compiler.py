@@ -20,6 +20,7 @@ from app.models import CamBuild
 from app.regulatory.annex_xiii import generate_annex_xiii_dossier
 from app.schemas import CamBuildOut, CamCompileRequest, PrinterDispatchRequest, SliceBuildRequest
 from app.services import (
+    assert_path_within_data_dir,
     case_to_meta_dict,
     get_case_or_404,
     get_latest_landmark_set,
@@ -317,7 +318,10 @@ async def dispatch_cam_build_to_printer(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Local printer dispatch failed: {exc}") from exc
+        raise HTTPException(
+            status_code=502,
+            detail=f"Local printer dispatch failed ({type(exc).__name__}). Verify local LAN connectivity.",
+        ) from exc
 
     if res.get("artifact_path"):
         build.fab_bundle_path = str(res["artifact_path"])
@@ -354,12 +358,15 @@ def download_cam_artifact(case_id: int, build_id: int, artifact: str, db: Sessio
     if artifact not in path_map:
         raise HTTPException(status_code=400, detail="Invalid artifact type.")
     target_path, media = path_map[artifact]
-    if not target_path or not Path(target_path).exists():
+    if not target_path:
+        raise HTTPException(status_code=404, detail="Artifact file not found on disk.")
+    safe_path = assert_path_within_data_dir(target_path)
+    if not safe_path.exists():
         raise HTTPException(status_code=404, detail="Artifact file not found on disk.")
     disposition = "inline" if artifact in ("annex_xiii", "dossier_json", "slicer_ini") else "attachment"
     return FileResponse(
-        path=target_path,
-        filename=Path(target_path).name,
+        path=str(safe_path),
+        filename=safe_path.name,
         media_type=media,
         content_disposition_type=disposition,
     )

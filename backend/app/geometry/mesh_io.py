@@ -13,6 +13,8 @@ from xml.sax.saxutils import escape
 
 import numpy as np
 
+from app.config import MAX_MESH_FACES, MAX_MESH_VERTICES
+
 
 @dataclass
 class MeshData:
@@ -28,6 +30,22 @@ class MeshData:
             faces=self.faces.copy(),
             metadata=dict(self.metadata),
         )
+
+
+def _ensure_valid_topology(verts: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Validate finite coordinates, positive face indices, and complexity ceilings."""
+    if len(verts) < 4 or len(faces) < 4:
+        raise ValueError("Mesh contains too few vertices or faces.")
+    if len(verts) > MAX_MESH_VERTICES or len(faces) > MAX_MESH_FACES:
+        raise ValueError(
+            f"Mesh complexity ({len(verts):,} vertices / {len(faces):,} faces) exceeds ceiling "
+            f"({MAX_MESH_VERTICES:,} vertices / {MAX_MESH_FACES:,} faces)."
+        )
+    if not np.all(np.isfinite(verts)):
+        raise ValueError("Mesh contains non-finite (NaN or Inf) coordinates.")
+    if np.min(faces) < 0 or np.max(faces) >= len(verts):
+        raise ValueError("Mesh contains out-of-bounds face vertex indices.")
+    return verts, faces
 
 
 def weld_vertices(vertices: np.ndarray, faces: np.ndarray, tol: float = 1e-4) -> tuple[np.ndarray, np.ndarray]:
@@ -120,6 +138,10 @@ def parse_stl_bytes(data: bytes) -> MeshData:
 
 
 def _parse_binary_stl(data: bytes, tri_count: int) -> MeshData:
+    if tri_count <= 0 or tri_count > MAX_MESH_FACES:
+        raise ValueError(f"Binary STL triangle count ({tri_count:,}) exceeds safe limit ({MAX_MESH_FACES:,}).")
+    if 84 + tri_count * 50 > len(data):
+        raise ValueError("Truncated binary STL buffer.")
     dt = np.dtype([
         ("normal", "<f4", (3,)),
         ("v0", "<f4", (3,)),
@@ -129,24 +151,33 @@ def _parse_binary_stl(data: bytes, tri_count: int) -> MeshData:
     ])
     records = np.frombuffer(data, dtype=dt, count=tri_count, offset=84)
     tris = np.stack([records["v0"], records["v1"], records["v2"]], axis=1).reshape(-1, 3).astype(np.float64)
+    if not np.all(np.isfinite(tris)):
+        raise ValueError("Binary STL contains non-finite coordinates.")
     faces = np.arange(len(tris), dtype=np.int64).reshape(-1, 3)
     verts, welded_faces = weld_vertices(tris, faces, tol=1e-4)
+    verts, welded_faces = _ensure_valid_topology(verts, welded_faces)
     return MeshData(vertices=verts, faces=welded_faces, metadata={"source_format": "stl_binary"})
 
 
 def _parse_ascii_stl(text: str) -> MeshData:
     pts: list[list[float]] = []
+    max_pts = MAX_MESH_FACES * 3
     for line in text.splitlines():
         stripped = line.strip()
         if stripped.startswith("vertex "):
             parts = stripped.split()
             if len(parts) >= 4:
                 pts.append([float(parts[1]), float(parts[2]), float(parts[3])])
+                if len(pts) > max_pts:
+                    raise ValueError(f"ASCII STL exceeds maximum allowed triangles ({MAX_MESH_FACES:,}).")
     if len(pts) < 3 or len(pts) % 3 != 0:
         raise ValueError("Invalid ASCII STL vertex count.")
     tris = np.array(pts, dtype=np.float64)
+    if not np.all(np.isfinite(tris)):
+        raise ValueError("ASCII STL contains non-finite coordinates.")
     faces = np.arange(len(tris), dtype=np.int64).reshape(-1, 3)
     verts, welded_faces = weld_vertices(tris, faces, tol=1e-4)
+    verts, welded_faces = _ensure_valid_topology(verts, welded_faces)
     return MeshData(vertices=verts, faces=welded_faces, metadata={"source_format": "stl_ascii"})
 
 
@@ -188,20 +219,30 @@ def parse_obj_text(text: str) -> MeshData:
             continue
         if line.startswith("v "):
             parts = line.split()
+            if len(verts) >= MAX_MESH_VERTICES:
+                raise ValueError(f"OBJ vertex count exceeds limit ({MAX_MESH_VERTICES:,}).")
             verts.append([float(parts[1]), float(parts[2]), float(parts[3])])
         elif line.startswith("f "):
             tokens = line.split()[1:]
+            if len(tokens) < 3 or len(tokens) > 32:
+                raise ValueError("Invalid OBJ face polygon size.")
             idxs = []
             for tok in tokens:
                 idx = int(tok.split("/")[0])
-                idxs.append(idx - 1 if idx > 0 else len(verts) + idx)
+                norm_idx = idx - 1 if idx > 0 else len(verts) + idx
+                if norm_idx < 0 or norm_idx >= len(verts):
+                    raise ValueError("OBJ face references out-of-range vertex index.")
+                idxs.append(norm_idx)
             for k in range(1, len(idxs) - 1):
+                if len(faces) >= MAX_MESH_FACES:
+                    raise ValueError(f"OBJ face count exceeds limit ({MAX_MESH_FACES:,}).")
                 faces.append([idxs[0], idxs[k], idxs[k + 1]])
     if not verts or not faces:
         raise ValueError("OBJ file contains no valid geometry.")
+    v_arr, f_arr = _ensure_valid_topology(np.array(verts, dtype=np.float64), np.array(faces, dtype=np.int64))
     return MeshData(
-        vertices=np.array(verts, dtype=np.float64),
-        faces=np.array(faces, dtype=np.int64),
+        vertices=v_arr,
+        faces=f_arr,
         metadata={"source_format": "obj"},
     )
 
@@ -259,8 +300,16 @@ def parse_ply_bytes(data: bytes) -> MeshData:
             if parts[1] != "list":
                 vertex_props.append((parts[1], parts[2]))
 
+    if n_verts <= 0 or n_verts > MAX_MESH_VERTICES or n_faces <= 0 or n_faces > MAX_MESH_FACES:
+        raise ValueError(
+            f"PLY element counts ({n_verts:,} vertices / {n_faces:,} faces) exceed safe limits "
+            f"({MAX_MESH_VERTICES:,} vertices / {MAX_MESH_FACES:,} faces)."
+        )
+
     if fmt == "ascii":
         lines = body.decode("utf-8", errors="replace").splitlines()
+        if len(lines) < n_verts + n_faces:
+            raise ValueError("Truncated ASCII PLY body.")
         verts = []
         for i in range(n_verts):
             vals = lines[i].split()
@@ -269,12 +318,17 @@ def parse_ply_bytes(data: bytes) -> MeshData:
         for i in range(n_verts, min(len(lines), n_verts + n_faces)):
             vals = [int(x) for x in lines[i].split()]
             cnt = vals[0]
+            if cnt < 3 or cnt > 32 or len(vals) < 1 + cnt:
+                raise ValueError("Invalid ASCII PLY polygon face definition.")
             poly = vals[1 : 1 + cnt]
             for k in range(1, len(poly) - 1):
+                if len(faces) >= MAX_MESH_FACES:
+                    raise ValueError("PLY triangulated face count exceeds limit.")
                 faces.append([poly[0], poly[k], poly[k + 1]])
+        v_arr, f_arr = _ensure_valid_topology(np.array(verts, dtype=np.float64), np.array(faces, dtype=np.int64))
         return MeshData(
-            vertices=np.array(verts, dtype=np.float64),
-            faces=np.array(faces, dtype=np.int64),
+            vertices=v_arr,
+            faces=f_arr,
             metadata={**extra_meta, "source_format": "ply_ascii"},
         )
 
@@ -299,20 +353,30 @@ def parse_ply_bytes(data: bytes) -> MeshData:
         }
         v_dtype = np.dtype([(name, type_map[ptype]) for ptype, name in vertex_props])
         v_bytes = n_verts * v_dtype.itemsize
+        if v_bytes > len(body):
+            raise ValueError("Truncated binary PLY vertex buffer.")
         v_rec = np.frombuffer(body[:v_bytes], dtype=v_dtype, count=n_verts)
         verts = np.column_stack([v_rec["x"], v_rec["y"], v_rec["z"]]).astype(np.float64)
         offset = v_bytes
         faces = []
+        body_len = len(body)
         for _ in range(n_faces):
+            if offset >= body_len:
+                raise ValueError("Truncated binary PLY face buffer.")
             cnt = body[offset]
             offset += 1
+            if cnt < 3 or cnt > 32 or offset + 4 * cnt > body_len:
+                raise ValueError("Invalid or truncated binary PLY face record.")
             poly = struct.unpack_from(f"<{cnt}i", body, offset)
             offset += 4 * cnt
             for k in range(1, cnt - 1):
+                if len(faces) >= MAX_MESH_FACES:
+                    raise ValueError("PLY triangulated face count exceeds limit.")
                 faces.append([poly[0], poly[k], poly[k + 1]])
+        v_arr, f_arr = _ensure_valid_topology(verts, np.array(faces, dtype=np.int64))
         return MeshData(
-            vertices=verts,
-            faces=np.array(faces, dtype=np.int64),
+            vertices=v_arr,
+            faces=f_arr,
             metadata={"source_format": "ply_binary"},
         )
     raise ValueError(f"Unsupported PLY format: {fmt}")
@@ -358,9 +422,13 @@ def parse_aop_text(text: str) -> MeshData:
     if stripped.startswith("{"):
         payload = json.loads(stripped)
         if "vertices" in payload and "faces" in payload:
+            v_arr, f_arr = _ensure_valid_topology(
+                np.array(payload["vertices"], dtype=np.float64),
+                np.array(payload["faces"], dtype=np.int64),
+            )
             return MeshData(
-                vertices=np.array(payload["vertices"], dtype=np.float64),
-                faces=np.array(payload["faces"], dtype=np.int64),
+                vertices=v_arr,
+                faces=f_arr,
                 metadata=meta,
             )
         for ring in payload.get("rings", []):

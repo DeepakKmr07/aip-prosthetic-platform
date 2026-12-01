@@ -18,36 +18,92 @@ from app.config import MATERIAL_PROFILES, get_exports_dir
 from app.i18n import MATERIAL_IT, normalize_lang
 
 
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_RFC1918_NETS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+)
+
+
+def _is_cloud_runtime() -> bool:
+    return bool(os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_PUBLIC_DOMAIN"))
+
+
+def _is_allowed_workshop_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Permit only loopback or classic RFC 1918 workshop LAN IPs; block metadata/CGNAT/ULA."""
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+        ip_obj = ip_obj.ipv4_mapped
+
+    if (
+        ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+        or ip_obj.is_reserved
+    ):
+        return False
+
+    if ip_obj.is_loopback:
+        return True
+
+    if isinstance(ip_obj, ipaddress.IPv4Address):
+        if ip_obj in _CGNAT_NET:
+            return False
+        return any(ip_obj in net for net in _RFC1918_NETS)
+
+    # IPv6 non-loopback (e.g., fd00::/8 Railway internal ULA) is blocked unless explicitly allowed
+    return False
+
+
 def _validate_local_printer_url(raw_url: str) -> str:
-    """Enforce local/LAN-only dispatch unless AIP_ALLOW_REMOTE_PRINTER=1 (prevents SSRF)."""
+    """Enforce strict workshop-LAN/loopback dispatch and block cloud metadata / internal SSRF."""
     url = raw_url.strip().rstrip("/")
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError("Printer URL must include a valid http:// or https:// host on the workshop LAN.")
+    if parsed.username or parsed.password:
+        raise ValueError("Embedded credentials in printer URL are not permitted.")
+
+    if _is_cloud_runtime() and os.environ.get("AIP_ENABLE_LAN_PRINTER_DISPATCH", "0") != "1":
+        raise ValueError(
+            "Direct LAN printer HTTP dispatch is disabled in cloud hosting mode to prevent SSRF; "
+            "use Central Fab .ZIP / Bambu .gcode.3mf offline export or run AiP on your local workshop workstation."
+        )
 
     if os.environ.get("AIP_ALLOW_REMOTE_PRINTER", "0") == "1":
         return url
 
-    host = parsed.hostname.lower()
+    host = parsed.hostname.lower().strip("[]")
     if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".local"):
         return url
 
+    # Check IP literal first without DNS
     try:
-        resolved_ip = ipaddress.ip_address(socket.gethostbyname(host))
-        if resolved_ip.is_private or resolved_ip.is_loopback:
+        ip_lit = ipaddress.ip_address(host)
+        if _is_allowed_workshop_ip(ip_lit):
+            return url
+        raise ValueError(
+            f"Blocked non-workshop or reserved/metadata IP '{host}' (anti-SSRF protection)."
+        )
+    except ValueError as exc:
+        if "Blocked non-workshop" in str(exc):
+            raise
+
+    # Resolve hostname and verify ALL returned A/AAAA addresses belong cleanly to workshop LAN
+    try:
+        infos = socket.getaddrinfo(host, None)
+        resolved_ips = []
+        for info in infos:
+            addr = info[4][0].split("%")[0]
+            resolved_ips.append(ipaddress.ip_address(addr))
+        if resolved_ips and all(_is_allowed_workshop_ip(ip) for ip in resolved_ips):
             return url
     except OSError:
-        # Unresolvable .local / custom hostname not public IP: fail closed unless test/mock or IP literal
-        try:
-            ip_lit = ipaddress.ip_address(host)
-            if ip_lit.is_private or ip_lit.is_loopback:
-                return url
-        except ValueError:
-            pass
+        pass
 
     raise ValueError(
-        f"Refusing outbound dispatch to non-local host '{host}'. "
-        "Connect directly on workshop LAN/localhost (or set AIP_ALLOW_REMOTE_PRINTER=1)."
+        f"Refusing outbound dispatch to untrusted or unresolvable host '{host}'. "
+        "Only local RFC 1918 LAN IPs or .local printers are allowed."
     )
 
 
@@ -207,7 +263,6 @@ def dispatch_to_local_printer(
             ),
         }
 
-    # Networked local protocols (PrusaLink, Moonraker, OctoPrint)
     base_url = _validate_local_printer_url(printer_url)
     upload_path = gcode_path if gcode_path else (stl_path if stl_path.is_file() else threemf_path)
     if not upload_path.is_file():
@@ -220,7 +275,7 @@ def dispatch_to_local_printer(
         )
 
     payload_bytes = upload_path.read_bytes()
-    client = http_client or httpx.Client(timeout=15.0)
+    client = http_client or httpx.Client(timeout=15.0, follow_redirects=False)
     close_after = http_client is None
 
     try:

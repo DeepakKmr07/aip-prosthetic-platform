@@ -18,6 +18,7 @@ from app.geometry.sample_limbs import generate_sample_limb
 from app.models import PatientCase
 from app.schemas import CaseCreate, CaseDetailOut, CaseUpdate, MeshAssetOut, PatientCaseOut, SampleLimbRequest
 from app.services import (
+    assert_path_within_data_dir,
     cleanup_orphan_mesh_files,
     compute_iso_p_class,
     compute_scalar_diff_mm,
@@ -189,13 +190,14 @@ def get_mesh_render_json(
     asset = get_latest_mesh_asset(db, case_id, role)
     if not asset:
         raise HTTPException(status_code=404, detail=f"No mesh stored for role '{role}'")
-    mesh = load_mesh(asset.file_path)
+    mesh_path = assert_path_within_data_dir(asset.file_path)
+    mesh = load_mesh(mesh_path)
 
     scalars = None
     if heatmap_vs:
         base_asset = get_latest_mesh_asset(db, case_id, heatmap_vs)
         if base_asset:
-            base_mesh = load_mesh(base_asset.file_path)
+            base_mesh = load_mesh(assert_path_within_data_dir(base_asset.file_path))
             scalars = compute_scalar_diff_mm(base_mesh, mesh)
 
     payload = mesh_to_json_payload(mesh, scalars_mm=scalars)
@@ -209,10 +211,13 @@ def get_mesh_render_json(
 def download_case_mesh(case_id: int, role: str, db: Session = Depends(get_db)):
     case = get_case_or_404(db, case_id)
     asset = get_latest_mesh_asset(db, case_id, role)
-    if not asset or not Path(asset.file_path).exists():
+    if not asset:
+        raise HTTPException(status_code=404, detail=f"Mesh '{role}' not available")
+    safe_path = assert_path_within_data_dir(asset.file_path)
+    if not safe_path.exists():
         raise HTTPException(status_code=404, detail=f"Mesh '{role}' not available")
     return FileResponse(
-        path=asset.file_path,
+        path=str(safe_path),
         filename=f"{case.case_code}_{role}.{asset.file_format}",
         media_type="application/octet-stream",
     )

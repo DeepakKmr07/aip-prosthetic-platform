@@ -262,6 +262,15 @@ def seed_initial_clinic_cases(db: Session) -> None:
     db.commit()
 
 
+def assert_path_within_data_dir(target_path: str | Path) -> Path:
+    """Resolve and verify a stored file path resides strictly inside get_data_dir()."""
+    data_root = get_data_dir().resolve()
+    resolved = Path(target_path).resolve()
+    if resolved != data_root and data_root not in resolved.parents:
+        raise HTTPException(status_code=403, detail="Access denied: file path lies outside workspace storage.")
+    return resolved
+
+
 def _safe_unlink_within_data(path_str: str | None) -> bool:
     if not path_str:
         return False

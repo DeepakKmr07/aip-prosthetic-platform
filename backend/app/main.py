@@ -66,7 +66,12 @@ async def optional_basic_auth_guard(request: Request, call_next):
                 status_code=401,
                 headers={"WWW-Authenticate": 'Basic realm="AiP Clinical Studio"'},
             )
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return response
 
 app.include_router(cases.router)
 app.include_router(registration.router)

@@ -330,3 +330,63 @@ def test_optional_basic_auth_guard_for_public_hosting(monkeypatch: pytest.Monkey
         token = base64.b64encode(b"clinician:secret-pass").decode("ascii")
         ok = client.get("/api/cases", headers={"Authorization": f"Basic {token}"})
         assert ok.status_code == 200
+
+
+def test_adversarial_ssrf_parser_bombs_path_containment_and_headers(monkeypatch: pytest.MonkeyPatch):
+    import struct
+    from fastapi import HTTPException
+    from app.cam.printer_dispatch import _validate_local_printer_url
+    from app.geometry.mesh_io import parse_obj_text, parse_ply_bytes, parse_stl_bytes
+    from app.services import assert_path_within_data_dir
+
+    # 1. Anti-SSRF blocks metadata IP, CGNAT, ULA, IPv4-mapped IPv6, embedded creds, and cloud mode LAN HTTP
+    for bad_url in (
+        "http://169.254.169.254/latest/meta-data/",
+        "http://100.64.0.1/",
+        "http://[fd12:130f:bc60::1]:8080/",
+        "http://[::ffff:169.254.169.254]/",
+        "http://admin:pass@192.168.1.50/",
+    ):
+        with pytest.raises(ValueError):
+            _validate_local_printer_url(bad_url)
+
+    assert _validate_local_printer_url("http://192.168.1.50") == "http://192.168.1.50"
+
+    monkeypatch.setenv("RAILWAY_PUBLIC_DOMAIN", "aip-studio-production.up.railway.app")
+    with pytest.raises(ValueError, match="disabled in cloud hosting mode"):
+        _validate_local_printer_url("http://192.168.1.50")
+    monkeypatch.delenv("RAILWAY_PUBLIC_DOMAIN", raising=False)
+
+    # 2. Pre-allocation parser bombs, NaN/Inf, and out-of-range face indices are rejected
+    forged_ply = b"ply\nformat ascii 1.0\nelement vertex 999999999\nelement face 10\nend_header\n"
+    with pytest.raises(ValueError, match="exceed safe limits"):
+        parse_ply_bytes(forged_ply)
+
+    truncated_forged_stl = b"\x00" * 80 + struct.pack("<I", 999999) + b"\x00" * 100
+    with pytest.raises(ValueError, match="Unable to parse STL"):
+        parse_stl_bytes(truncated_forged_stl)
+
+    oversized_stl = b"\x00" * 80 + struct.pack("<I", 500001) + b"\x00" * (500001 * 50)
+    with pytest.raises(ValueError, match="exceeds safe limit"):
+        parse_stl_bytes(oversized_stl)
+
+    nan_obj = "v 0 0 0\nv nan 1 0\nv 0 1 0\nv 0 0 1\nf 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n"
+    with pytest.raises(ValueError, match="non-finite"):
+        parse_obj_text(nan_obj)
+
+    oob_obj = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 2 99\nf 1 2 4\nf 1 3 4\nf 2 3 4\n"
+    with pytest.raises(ValueError, match="out-of-range"):
+        parse_obj_text(oob_obj)
+
+    # 3. Path containment blocks directory escape
+    with pytest.raises(HTTPException) as exc_info:
+        assert_path_within_data_dir(Path(__file__).resolve())
+    assert exc_info.value.status_code == 403
+
+    # 4. Security headers enforced across HTTP responses
+    with TestClient(app) as client:
+        r = client.get("/api/health")
+        assert r.status_code == 200
+        assert r.headers.get("x-content-type-options") == "nosniff"
+        assert r.headers.get("x-frame-options") == "DENY"
+        assert r.headers.get("referrer-policy") == "no-referrer"
