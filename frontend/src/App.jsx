@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Database, Globe, ShieldAlert } from 'lucide-react';
-import { api } from './api/client';
+import { Database, ExternalLink, Globe, Server, ShieldAlert, X } from 'lucide-react';
+import { api, getApiBaseUrl, setApiBaseUrl } from './api/client';
 import Layer1Intake from './components/Layer1Intake';
 import Layer2Landmarks from './components/Layer2Landmarks';
 import Layer3AiCopilot from './components/Layer3AiCopilot';
@@ -47,6 +47,9 @@ export default function App() {
   const [datasetsSummary, setDatasetsSummary] = useState(null);
   const [localSlicers, setLocalSlicers] = useState(null);
   const [showDataLab, setShowDataLab] = useState(false);
+  const [backendOnline, setBackendOnline] = useState(true);
+  const [showServerModal, setShowServerModal] = useState(false);
+  const [serverUrlInput, setServerUrlInput] = useState(() => getApiBaseUrl());
   const [busy, setBusy] = useState(false);
   const [loadingMesh, setLoadingMesh] = useState(false);
   const [toast, setToast] = useState(null);
@@ -57,24 +60,54 @@ export default function App() {
   };
 
   const loadBootstrap = useCallback(async () => {
-    const [sp, list, ds, sl] = await Promise.all([
-      api.getSpecs(lang),
-      api.listCases(),
-      api.getDatasetsSummary(),
-      api.getLocalSlicers().catch(() => null),
-    ]);
-    setSpecs(sp);
-    setCases(list);
-    setDatasetsSummary(ds);
-    setLocalSlicers(sl);
-    if (list.length > 0 && !activeCaseId) {
-      setActiveCaseId(list[0].id);
+    try {
+      const [sp, list, ds, sl] = await Promise.all([
+        api.getSpecs(lang),
+        api.listCases(),
+        api.getDatasetsSummary(),
+        api.getLocalSlicers().catch(() => null),
+      ]);
+      setSpecs(sp);
+      setCases(list);
+      setDatasetsSummary(ds);
+      setLocalSlicers(sl);
+      setBackendOnline(true);
+      setActiveCaseId((prev) => (prev || (list.length > 0 ? list[0].id : null)));
+    } catch (err) {
+      setBackendOnline(false);
+      throw err;
     }
-  }, [activeCaseId, lang]);
+  }, [lang]);
 
   useEffect(() => {
     loadBootstrap().catch((err) => notify(err.message, true));
   }, []);
+
+  const handleSaveBackendUrl = async (overrideUrl) => {
+    const raw = overrideUrl !== undefined ? overrideUrl : serverUrlInput;
+    let normalized = '';
+    try {
+      normalized = setApiBaseUrl(raw);
+    } catch {
+      notify(t('serverInvalidUrl'), true);
+      return;
+    }
+    setServerUrlInput(normalized);
+    setActiveCaseId(null);
+    setActiveCase(null);
+    setPrimaryMeshPayload(null);
+    setGhostMeshPayload(null);
+    setBusy(true);
+    try {
+      await loadBootstrap();
+      setShowServerModal(false);
+      notify(t('serverOnline'));
+    } catch (err) {
+      notify(err.message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Refresh localized specs when language changes
   useEffect(() => {
@@ -553,6 +586,31 @@ export default function App() {
             </div>
 
             <button
+              type="button"
+              onClick={() => {
+                setServerUrlInput(getApiBaseUrl());
+                setShowServerModal(true);
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-semibold transition ${
+                backendOnline
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+              }`}
+              title={getApiBaseUrl() || 'Same-origin'}
+            >
+              <Server className="w-3.5 h-3.5" />
+              <span>{backendOnline ? t('serverConnBtn') : t('serverOfflineShort')}</span>
+            </button>
+
+            <a
+              href="/explorer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-semibold transition"
+            >
+              <span>{t('explorerNavBtn')}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+
+            <button
               onClick={() => setShowDataLab(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition"
             >
@@ -561,6 +619,37 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {!backendOnline && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+          <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="space-y-0.5">
+              <div className="font-bold text-amber-950">{t('serverOfflineBannerTitle')}</div>
+              <div className="text-amber-800 text-[11px]">{t('serverOfflineBannerDesc')}</div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href="/explorer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-950 font-semibold hover:bg-amber-100 transition"
+              >
+                <span>{t('serverOpenExplorer')}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setServerUrlInput(getApiBaseUrl());
+                  setShowServerModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 text-white font-semibold hover:bg-teal-800 transition"
+              >
+                <Server className="w-3.5 h-3.5" />
+                <span>{t('serverConnBtn')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main 3-Column Clinical Workspace */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-3.5 min-h-0">
@@ -707,6 +796,78 @@ export default function App() {
             busy={busy}
           />
         </Suspense>
+      )}
+
+      {showServerModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl w-full max-w-lg p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+                <Server className="w-4 h-4 text-teal-700" />
+                {t('serverModalTitle')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowServerModal(false)}
+                className="p-1 rounded-lg text-stone-500 hover:bg-stone-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <label className="font-semibold text-stone-700 block">{t('serverModalLabel')}</label>
+              <input
+                type="url"
+                value={serverUrlInput}
+                onChange={(e) => setServerUrlInput(e.target.value)}
+                placeholder="https://your-tunnel.trycloudflare.com"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs font-mono"
+              />
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleSaveBackendUrl('http://127.0.0.1:8000')}
+                  className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-[11px]"
+                >
+                  {t('serverPresetLocal')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveBackendUrl('')}
+                  className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-[11px]"
+                >
+                  {t('serverPresetSameOrigin')}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 text-[11px] space-y-1">
+              <div className="font-semibold text-stone-700">{t('serverTunnelTip')}</div>
+              <code className="block bg-stone-900 text-emerald-300 rounded-lg px-2.5 py-1.5 font-mono text-[11px] select-all">
+                cloudflared tunnel --url http://127.0.0.1:8000
+              </code>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowServerModal(false)}
+                className="px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleSaveBackendUrl()}
+                className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {t('serverSaveConnect')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <footer className="border-t border-stone-200 bg-white/80 px-4 py-1.5 text-center text-[11px] text-stone-500">

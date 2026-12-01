@@ -1,7 +1,48 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const STORAGE_KEY = 'aip_api_base_url';
+const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+export function normalizeApiBaseUrl(rawUrl) {
+  const trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error('Invalid URL format');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('URL must start with http:// or https://');
+  }
+  return `${parsed.origin}${parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/+$/, '')}`;
+}
+
+export function getApiBaseUrl() {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved) return saved.replace(/\/+$/, '');
+  } catch {
+    // ignore storage restriction
+  }
+  return ENV_API_BASE;
+}
+
+export function setApiBaseUrl(rawUrl) {
+  const normalized = normalizeApiBaseUrl(rawUrl);
+  try {
+    if (normalized) {
+      window.localStorage.setItem(STORAGE_KEY, normalized);
+    } else {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage restriction
+  }
+  return normalized;
+}
 
 async function request(url, options = {}) {
-  const res = await fetch(`${API_BASE}${url}`, options);
+  const base = getApiBaseUrl();
+  const res = await fetch(`${base}${url}`, options);
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
@@ -26,7 +67,9 @@ async function request(url, options = {}) {
 }
 
 export const api = {
-  baseUrl: API_BASE,
+  get baseUrl() {
+    return getApiBaseUrl();
+  },
   getSpecs: (lang = 'en') => request(`/api/meta/specs?lang=${encodeURIComponent(lang)}`),
   listCases: () => request('/api/cases'),
   getCase: (id) => request(`/api/cases/${id}`),
