@@ -1,0 +1,10 @@
+.git/
+.pytest_cache/
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+backend/data/
+backend/tests/
+*.db
+*.pkl
+*.log

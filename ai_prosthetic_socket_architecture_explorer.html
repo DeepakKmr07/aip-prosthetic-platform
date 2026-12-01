@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Deepak Kumar">
+<title>AI-Assisted Prosthetic Socket Design Platform — Interactive Architecture</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #faf8f5;
+    color: #1e293b;
+  }
+  .chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    height: 300px;
+    max-height: 400px;
+  }
+  @media (min-width: 768px) {
+    .chart-container {
+      height: 340px;
+    }
+  }
+  .nav-pill.active {
+    background-color: #0f766e;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+  }
+  .layer-node.active {
+    border-color: #0f766e;
+    background-color: #f0fdfa;
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12);
+  }
+  .tab-btn.active {
+    border-bottom: 2px solid #0f766e;
+    color: #0f766e;
+    font-weight: 600;
+  }
+  .ds-filter.active {
+    background-color: #0f766e;
+    color: #ffffff;
+    border-color: #0f766e;
+  }
+</style>
+</head>
+<body class="antialiased selection:bg-teal-100 selection:text-teal-900">
+
+<!-- Chosen Palette: Warm Alabaster & Clinical Teal (Background: #faf8f5, Surface: #ffffff, Primary Accent: #0f766e, Secondary Accent: #d97706, Neutral Text: #1e293b) -->
+<!-- Application Structure Plan: Interactive Engineering & Clinical Blueprint Explorer divided into six thematic pillars: (1) Clinical & Biomechanical Foundations, (2) Interactive 6-Layer System Pipeline, (3) AI Data-Budget Selector & Modeling Tiers, (4) Structural & CAD Guardrails Simulator, (5) Regulatory & Phased Go-To-Market Roadmap, and (6) Real-World Datasets & Software Development Data Strategy (addressing public repositories like AmpScan/NIH 3D, GDPR/HIPAA clinical data silos, synthetic UP/RP pair generation, and local clinic archive extraction). -->
+<!-- Visualization & Content Choices: 1. Clinical Evidence Comparison (Bar Chart - Chart.js Canvas). 2. Biomechanical Interface Pressure & Shear Dynamics (Bar Chart - Chart.js Canvas). 3. AI Modeling Tiers Comparison (Grouped Bar Chart - Chart.js Canvas). 4. CAD/CAM Structural Guardrail Checker (Interactive HTML/JS simulator). 5. Market Forecast Chart (Stacked Bar Chart - Chart.js Canvas). 6. Interactive Dataset & Dev Data Explorer (Filterable HTML/JS cards + 3-stage bootstrapping workflow). Confirmed NO SVG and NO Mermaid JS used. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<header class="sticky top-0 z-40 bg-[#faf8f5]/95 backdrop-blur-md border-b border-stone-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-teal-700 text-white font-bold text-sm">AiP</span>
+        <h1 class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight" data-i18n="headerTitle">Prosthetic Socket AI Platform</h1>
+      </div>
+      <p class="text-xs text-stone-500 mt-0.5" data-i18n="headerSub">Human-in-the-Loop Clinical Decision Support &amp; Parametric CAD Architecture</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="flex flex-wrap gap-1.5" aria-label="Primary Navigation">
+        <button onclick="scrollToSection('clinical')" class="nav-pill active px-3 py-1.5 rounded-full text-xs font-medium text-stone-700 hover:bg-stone-200/70 transition" data-nav="clinical" data-i18n="nav1">1. Clinical Reality</button>
+        <button onclick="scrollToSection('architecture')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-stone-700 hover:bg-stone-200/70 transition" data-nav="architecture" data-i18n="nav2">2. 6-Layer Pipeline</button>
+        <button onclick="scrollToSection('ai-tiers')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-stone-700 hover:bg-stone-200/70 transition" data-nav="ai-tiers" data-i18n="nav3">3. AI &amp; Data Budget</button>
+        <button onclick="scrollToSection('guardrails')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-stone-700 hover:bg-stone-200/70 transition" data-nav="guardrails" data-i18n="nav4">4. ISO 10328 &amp; CAD</button>
+        <button onclick="scrollToSection('roadmap')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-stone-700 hover:bg-stone-200/70 transition" data-nav="roadmap" data-i18n="nav5">5. EU MDR &amp; Roadmap</button>
+        <button onclick="scrollToSection('datasets')" class="nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-amber-900 bg-amber-100/80 hover:bg-amber-200/80 transition" data-nav="datasets" data-i18n="nav6">6. Dev Datasets</button>
+      </nav>
+      <div class="inline-flex items-center rounded-full bg-white border border-stone-200 p-0.5 shadow-xs">
+        <button id="exp-lang-en" onclick="setExplorerLang('en')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-700 text-white transition">EN</button>
+        <button id="exp-lang-it" onclick="setExplorerLang('it')" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-stone-600 hover:text-stone-900 transition">IT</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
+
+  <section class="bg-white rounded-2xl border border-stone-200/80 p-6 sm:p-8 shadow-sm">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-8 space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold" data-i18n="heroBadge">
+          <span>&#9881;</span> Architectural Blueprint for Real-World Clinical Deployment
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-stone-900 leading-tight" data-i18n="heroTitle">
+          Build an Editable Clinical Co-Pilot, Not a Black-Box "Scan-to-Print" Generator
+        </h2>
+        <p class="text-stone-600 text-sm sm:text-base leading-relaxed" data-i18n="heroDesc">
+          To materialize an AI prosthetic socket platform in real clinics, decouple the <strong>geometry &amp; AI prediction engine</strong> (anatomical landmarking, canonical mesh registration, Statistical Shape Modeling, and parametric zone edits) from <strong>physical fabrication</strong>. Every AI output must act as a region-by-region editable baseline for a licensed prosthetist—capturing clinician edit deltas as clean training signals while satisfying EU MDR custom-made device pathways.
+        </p>
+      </div>
+      <div class="lg:col-span-4 grid grid-cols-2 gap-3">
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200">
+          <div class="text-xs font-medium text-stone-500" data-i18n="kpi1Label">NHS EG Trial SCS</div>
+          <div class="text-2xl font-bold text-teal-700 mt-1">8.6 / 10</div>
+          <div class="text-[11px] text-stone-500 mt-1" data-i18n="kpi1Sub">vs 8.8 clinician CAD (P=0.43)</div>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200">
+          <div class="text-xs font-medium text-stone-500" data-i18n="kpi2Label">Cold-Start Dataset</div>
+          <div class="text-2xl font-bold text-amber-700 mt-1" data-i18n="kpi2Val">9–15 Pairs</div>
+          <div class="text-[11px] text-stone-500 mt-1" data-i18n="kpi2Sub">PCA + ADM per clinician</div>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200">
+          <div class="text-xs font-medium text-stone-500" data-i18n="kpi3Label">2036 CAD Market</div>
+          <div class="text-2xl font-bold text-stone-800 mt-1">$240M</div>
+          <div class="text-[11px] text-stone-500 mt-1" data-i18n="kpi3Sub">8.8% CAGR ($66M sockets)</div>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200">
+          <div class="text-xs font-medium text-stone-500" data-i18n="kpi4Label">Fatigue Standard</div>
+          <div class="text-2xl font-bold text-stone-800 mt-1" data-i18n="kpi4Val">3.0M Cycles</div>
+          <div class="text-[11px] text-stone-500 mt-1" data-i18n="kpi4Sub">ISO 10328 distal load rules</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="clinical" class="scroll-mt-24 space-y-6">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="s1Eyebrow">Section 01 &bull; Clinical &amp; Biomechanical Realities</span>
+      <h2 class="text-2xl font-bold text-stone-900 mt-1" data-i18n="s1Title">Why Peak Pressure Optimization Alone Fails &amp; Human Oversight Is Mandatory</h2>
+      <p class="text-stone-600 text-sm mt-2 leading-relaxed" data-i18n="s1Desc">
+        Before writing machine learning pipelines, your reward functions and user interfaces must respect three empirical realities from clinical trials and biomechanical studies. Explore the trial outcomes and locomotion pressure data below, or toggle between Transtibial and Transfemoral biomechanical constraints.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="font-semibold text-stone-900 text-base" data-i18n="s1C1Title">Clinical Trial Benchmarks: Comfort &amp; Daily Utility</h3>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-teal-50 text-teal-800" data-i18n="s1C1Badge">NHS &amp; Field Data</span>
+          </div>
+          <p class="text-xs text-stone-500 mb-4" data-i18n="s1C1Desc">
+            UK NHS crossover data (n=19 limbs) proves Evidence-Generated (EG) templates match clinician comfort while narrowing variance—yet 73.8% of 3D-printed socket literature lacks RCTs, requiring clinician modification tools.
+          </p>
+        </div>
+        <div class="chart-container">
+          <canvas id="clinicalChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-stone-100 text-xs text-stone-600 flex items-center justify-between">
+          <span data-i18n="s1C1Foot"><strong>Key Takeaway:</strong> Present AI predictions as editable CAD regions.</span>
+          <span class="text-teal-700 font-medium" data-i18n="s1C1Tag">Zero autonomous RCTs</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="font-semibold text-stone-900 text-base" data-i18n="s1C2Title">The Interface Pressure Paradox Across Tasks</h3>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-800" data-i18n="s1C2Badge">Transfemoral kPa</span>
+          </div>
+          <p class="text-xs text-stone-500 mb-4" data-i18n="s1C2Desc">
+            Stable Ischial Containment (IC) sockets exhibit <em>higher</em> mediolateral pressures (up to 113.8 kPa) than loose sockets where low pressure signals harmful pistoning/motion—and tightening raises shear-to-pressure injury risk.
+          </p>
+        </div>
+        <div class="chart-container">
+          <canvas id="pressureChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-stone-100 text-xs text-stone-600 flex items-center justify-between">
+          <span data-i18n="s1C2Foot"><strong>Key Takeaway:</strong> Use FEA/PINNs as visual aids, not blind optimizers.</span>
+          <span class="text-amber-700 font-medium" data-i18n="s1C2Tag">Shear &ne; Normal Pressure</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
+        <div>
+          <h3 class="font-semibold text-stone-900 text-base" data-i18n="anatTitle">Separate Models Required: Anatomical Level Constraints</h3>
+          <p class="text-xs text-stone-500 mt-0.5" data-i18n="anatDesc">A model trained on transtibial limbs cannot generalize to transfemoral anatomy. Toggle levels to inspect required landmarks and rules.</p>
+        </div>
+        <div class="inline-flex rounded-lg bg-stone-100 p-1 self-start">
+          <button id="btn-tt" onclick="selectAnatomyLevel('tt')" class="px-4 py-1.5 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm transition" data-i18n="btnTt">Transtibial (Below-Knee)</button>
+          <button id="btn-tf" onclick="selectAnatomyLevel('tf')" class="px-4 py-1.5 rounded-md text-xs font-semibold text-stone-600 hover:text-stone-900 transition" data-i18n="btnTf">Transfemoral (Above-Knee)</button>
+        </div>
+      </div>
+      <div id="anatomy-detail" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5"></div>
+    </div>
+  </section>
+
+  <section id="architecture" class="scroll-mt-24 space-y-6">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="s2Eyebrow">Section 02 &bull; Modular System Architecture</span>
+      <h2 class="text-2xl font-bold text-stone-900 mt-1" data-i18n="s2Title">End-to-End 6-Layer Software Pipeline</h2>
+      <p class="text-stone-600 text-sm mt-2 leading-relaxed" data-i18n="s2Desc">
+        Click any of the six decoupled services below to inspect its engineering responsibilities, input formats, mathematical algorithms, and data outputs. Storing the unmodified baseline scan alongside every clinician CAD delta powers both EU MDR auditability and supervised active learning.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <button onclick="selectLayer(0)" class="layer-node active text-left p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-teal-600/60 transition" data-layer="0">
+        <div class="text-[11px] font-bold text-teal-700" data-i18n="l1Badge">LAYER 01</div>
+        <div class="font-semibold text-stone-900 text-xs sm:text-sm mt-0.5" data-i18n="l1Name">Ingestion &amp; Case Store</div>
+        <div class="text-[11px] text-stone-500 mt-1" data-i18n="l1Sub">STL/OBJ/.aop + Metadata</div>
+      </button>
+      <button onclick="selectLayer(1)" class="layer-node text-left p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-teal-600/60 transition" data-layer="1">
+        <div class="text-[11px] font-bold text-teal-700" data-i18n="l2Badge">LAYER 02</div>
+        <div class="font-semibold text-stone-900 text-xs sm:text-sm mt-0.5" data-i18n="l2Name">Landmark &amp; Registration</div>
+        <div class="text-[11px] text-stone-500 mt-1" data-i18n="l2Sub">SVD + RBF + ICP Morphing</div>
+      </button>
+      <button onclick="selectLayer(2)" class="layer-node text-left p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-teal-600/60 transition" data-layer="2">
+        <div class="text-[11px] font-bold text-teal-700" data-i18n="l3Badge">LAYER 03</div>
+        <div class="font-semibold text-stone-900 text-xs sm:text-sm mt-0.5" data-i18n="l3Name">Hybrid AI Engine</div>
+        <div class="text-[11px] text-stone-500 mt-1" data-i18n="l3Sub">PCA SSM + Bayesian / ADM</div>
+      </button>
+      <button onclick="selectLayer(3)" class="layer-node text-left p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-teal-600/60 transition" data-layer="3">
+        <div class="text-[11px] font-bold text-teal-700" data-i18n="l4Badge">LAYER 04</div>
+        <div class="font-semibold text-stone-900 text-xs sm:text-sm mt-0.5" data-i18n="l4Name">Parametric CAD Studio</div>
+        <div class="text-[11px] text-stone-500 mt-1" data-i18n="l4Sub">Zone Edits &amp; Delta Log</div>
+      </button>
+      <button onclick="selectLayer(4)" class="layer-node text-left p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-teal-600/60 transition" data-layer="4">
+        <div class="text-[11px] font-bold text-teal-700" data-i18n="l5Badge">LAYER 05</div>
+        <div class="font-semibold text-stone-900 text-xs sm:text-sm mt-0.5" data-i18n="l5Name">Structural &amp; CAM</div>
+        <div class="text-[11px] text-stone-500 mt-1" data-i18n="l5Sub">ISO 10328 &amp; STL/3MF</div>
+      </button>
+      <button onclick="selectLayer(5)" class="layer-node text-left p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-teal-600/60 transition" data-layer="5">
+        <div class="text-[11px] font-bold text-teal-700" data-i18n="l6Badge">LAYER 06</div>
+        <div class="font-semibold text-stone-900 text-xs sm:text-sm mt-0.5" data-i18n="l6Name">Outcome &amp; Learning</div>
+        <div class="text-[11px] text-stone-500 mt-1" data-i18n="l6Sub">SCS/PEQ &amp; Retraining</div>
+      </button>
+    </div>
+
+    <div id="layer-detail-card" class="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 shadow-sm transition-all"></div>
+  </section>
+
+  <section id="ai-tiers" class="scroll-mt-24 space-y-6">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="s3Eyebrow">Section 03 &bull; Machine Learning &amp; Geometry Strategy</span>
+      <h2 class="text-2xl font-bold text-stone-900 mt-1" data-i18n="s3Title">Selecting the Right AI Tier for Your Dataset Volume</h2>
+      <p class="text-stone-600 text-sm mt-2 leading-relaxed" data-i18n="s3Desc">
+        Adopting deep 3D geometric networks (PointNet++, GNNs) on a small clinic dataset leads to severe overfitting and uneditable vertex noise. Adjust the available paired scan count (Unrectified Positive / Rectified Positive pairs) below to see the recommended modeling architecture and validation benchmarks.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-stone-100">
+          <div>
+            <label for="dataset-slider" class="text-sm font-bold text-stone-900 block" data-i18n="sliderLabel">Available Historical UP/RP Scan Pairs</label>
+            <span class="text-xs text-stone-500" data-i18n="sliderSub">Slide to simulate your clinic or multi-center data budget</span>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 font-bold text-lg tabular-nums">
+            <span id="dataset-count-label">15</span> <span data-i18n="pairsUnit">Pairs</span>
+          </div>
+        </div>
+
+        <div>
+          <input id="dataset-slider" type="range" min="0" max="3" step="1" value="1" oninput="updateDataBudget(this.value)" class="w-full accent-teal-700 cursor-pointer h-2 bg-stone-200 rounded-lg">
+          <div class="flex justify-between text-[11px] font-medium text-stone-500 mt-2">
+            <span data-i18n="tick0">0 Pairs (Rules Only)</span>
+            <span data-i18n="tick1">9–15 Pairs (Single Clinic)</span>
+            <span data-i18n="tick2">150–250 Pairs (Multi-Site)</span>
+            <span data-i18n="tick3">1,000+ Pairs (Enterprise)</span>
+          </div>
+        </div>
+
+        <div id="ai-recommendation-box" class="rounded-xl bg-[#faf8f5] border border-stone-200 p-5 space-y-4"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+            <div class="text-[11px] text-stone-500" data-i18n="bench1Label">Manual Repeatability (95% V)</div>
+            <div class="text-sm font-bold text-stone-900 mt-0.5">3.60 &plusmn; 1.59 mm</div>
+            <div class="text-[10px] text-stone-500" data-i18n="bench1Sub">Target digital accuracy bound</div>
+          </div>
+          <div class="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+            <div class="text-[11px] text-stone-500" data-i18n="bench2Label">MPT Zone Repeatability</div>
+            <div class="text-sm font-bold text-stone-900 mt-0.5">2.87 &plusmn; 0.86 mm</div>
+            <div class="text-[10px] text-stone-500" data-i18n="bench2Sub">High-precision load region</div>
+          </div>
+          <div class="p-3 rounded-lg bg-stone-50 border border-stone-200/80">
+            <div class="text-[11px] text-stone-500" data-i18n="bench3Label">Perimeter MDC Threshold</div>
+            <div class="text-sm font-bold text-stone-900 mt-0.5">3.53%</div>
+            <div class="text-[10px] text-stone-500" data-i18n="bench3Sub">Minimum Detectable Change</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <h3 class="font-semibold text-stone-900 text-base" data-i18n="s3C1Title">Clinical Editability vs. Data Requirement</h3>
+          <p class="text-xs text-stone-500 mt-1 mb-4" data-i18n="s3C1Desc">
+            Why a two-stage hybrid strategy (PCA+ADM &rarr; Bayesian SSM) outperforms black-box vertex networks for clinical adoption.
+          </p>
+        </div>
+        <div class="chart-container">
+          <canvas id="aiTierChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-stone-100 text-xs text-stone-600" data-i18n="s3C1Foot">
+          <strong>Propositional Logic Layer:</strong> Pair geometric SSMs with causal rules (e.g., distal end pain + low Scarpa pressure &rarr; tighten proximal brim rather than lengthening socket).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="guardrails" class="scroll-mt-24 space-y-6">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="s4Eyebrow">Section 04 &bull; Structural Engineering &amp; CAM Safety</span>
+      <h2 class="text-2xl font-bold text-stone-900 mt-1" data-i18n="s4Title">CAD-to-Manufacturing Compiler &amp; ISO 10328 Guardrails</h2>
+      <p class="text-stone-600 text-sm mt-2 leading-relaxed" data-i18n="s4Desc">
+        In a 2.5-year field study in Sierra Leone, 6 of 9 3D-printed sockets suffered structural failure between days 361 and 756. Because ISO 10328 tests distal bending loads without defining socket wall thicknesses, your CAM compiler must enforce material-specific structural rules before unlocking STL/3MF export. Test the compiler validation logic below.
+      </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-5 space-y-5">
+        <h3 class="font-semibold text-stone-900 text-base border-b border-stone-100 pb-2" data-i18n="camSimTitle">Interactive CAM Compiler Pre-Flight Check</h3>
+        
+        <div>
+          <label for="mat-select" class="block text-xs font-semibold text-stone-700 mb-1" data-i18n="matLabel">Manufacturing Process &amp; Material</label>
+          <select id="mat-select" onchange="evaluateGuardrails()" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 focus:border-teal-700 focus:outline-none">
+            <option value="mjf_pa12" data-i18n="mat1">HP MJF 3D Print — PA12 Nylon</option>
+            <option value="fdm_pla" data-i18n="mat2">FDM 3D Print — Reinforced PLA (40% Infill)</option>
+            <option value="cf_reinforced" data-i18n="mat3">Continuous Carbon-Fiber Reinforced Print (VA-MADE)</option>
+            <option value="cnc_carve" data-i18n="mat4">CNC Foam Carving &rarr; Carbon/Thermoplastic Layup</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-stone-700 mb-1">
+            <label for="wall-slider" data-i18n="wallLabel">Configured Uniform Wall Thickness</label>
+            <span class="text-teal-700 font-bold"><span id="wall-val">6.5</span> mm</span>
+          </div>
+          <input id="wall-slider" type="range" min="3.0" max="9.0" step="0.5" value="6.5" oninput="evaluateGuardrails()" class="w-full accent-teal-700 cursor-pointer">
+          <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+            <span data-i18n="wTick1">3.0 mm (High Fracture Risk)</span>
+            <span>6.0 mm (PA12 Min)</span>
+            <span>7.0 mm (PLA Min)</span>
+            <span>9.0 mm</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <label class="flex items-center gap-2.5 text-xs text-stone-700 cursor-pointer">
+            <input id="chk-distal" type="checkbox" checked onchange="evaluateGuardrails()" class="rounded text-teal-700 focus:ring-teal-600">
+            <span data-i18n="chk1">Filleted Distal Pyramid Boss &amp; Reinforcement Channels</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-stone-700 cursor-pointer">
+            <input id="chk-stops" type="checkbox" checked onchange="evaluateGuardrails()" class="rounded text-teal-700 focus:ring-teal-600">
+            <span data-i18n="chk2">Hard Geometric Travel Stops on Adjustable Panels</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs text-stone-700 cursor-pointer">
+            <input id="chk-signoff" type="checkbox" checked onchange="evaluateGuardrails()" class="rounded text-teal-700 focus:ring-teal-600">
+            <span data-i18n="chk3">Licensed Clinician Brim &amp; Landmark Sign-Off Completed</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 flex flex-col justify-between rounded-xl bg-[#faf8f5] border border-stone-200 p-6">
+        <div id="guardrail-status-container" class="space-y-4"></div>
+        <div class="mt-6 pt-4 border-t border-stone-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="bg-white p-3 rounded-lg border border-stone-200">
+            <span class="font-semibold text-stone-800 block" data-i18n="gNote1Title">Distal Failure Clustering</span>
+            <span class="text-stone-500" data-i18n="gNote1Desc">Field fractures concentrate at distal pylon interfaces where bending moments peak.</span>
+          </div>
+          <div class="bg-white p-3 rounded-lg border border-stone-200">
+            <span class="font-semibold text-stone-800 block" data-i18n="gNote2Title">Adjustable Volume Safety</span>
+            <span class="text-stone-500" data-i18n="gNote2Desc">75% of commercial adjustable sockets use circumferential panels; enforce min/max stops to prevent tissue ischemia.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="roadmap" class="scroll-mt-24 space-y-6">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="s5Eyebrow">Section 05 &bull; Regulatory &amp; Commercial Execution</span>
+      <h2 class="text-2xl font-bold text-stone-900 mt-1" data-i18n="s5Title">EU MDR / AI Act Strategy &amp; 3-Phase Rollout Roadmap</h2>
+      <p class="text-stone-600 text-sm mt-2 leading-relaxed" data-i18n="s5Desc">
+        In the European Union—and specifically in Italy, where only a registered <em>Tecnico Ortopedico</em> can manufacture custom-made orthopedic devices—separating internal workshop software from standalone external SaaS protects your launch timeline from immediate Class IIa Notified Body bottlenecks.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm">
+            <div class="inline-block px-2.5 py-0.5 rounded bg-teal-50 text-teal-800 text-[11px] font-bold mb-2" data-i18n="mdrCard1Badge">PHYSICAL SOCKET</div>
+            <h3 class="font-bold text-stone-900 text-base" data-i18n="mdrCard1Title">EU MDR Custom-Made Device</h3>
+            <p class="text-xs text-stone-600 mt-2 leading-relaxed" data-i18n="mdrCard1Desc">
+              Governed by <strong>Article 2(3) &amp; Annex XIII</strong>. Made exclusively for one named patient via written prescription. <strong>No CE mark</strong> and exempt from EUDAMED, but requires Annex XIII statement, 10-year record retention, PMCF, PRRC, and <em>Tecnico Ortopedico</em> registration in Italy.
+            </p>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm">
+            <div class="inline-block px-2.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-bold mb-2" data-i18n="mdrCard2Badge">EXTERNAL SAAS</div>
+            <h3 class="font-bold text-stone-900 text-base" data-i18n="mdrCard2Title">MDR Rule 11 &amp; EU AI Act</h3>
+            <p class="text-xs text-stone-600 mt-2 leading-relaxed" data-i18n="mdrCard2Desc">
+              Standalone software sold to external clinics falls under <strong>MDR Annex VIII Rule 11</strong> (baseline <strong>Class IIa</strong> per MDCG 2019-11, increasing cost/time 2–4&times;) plus <strong>EU AI Act Art. 6(1)</strong> High-Risk AI logging, data governance, and human-oversight rules.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
+          <div class="flex border-b border-stone-200 gap-6 mb-4">
+            <button onclick="selectPhase(1)" class="tab-btn active pb-2.5 text-xs sm:text-sm transition" data-phase="1" data-i18n="phase1Tab">Phase 1: Months 1–6</button>
+            <button onclick="selectPhase(2)" class="tab-btn pb-2.5 text-xs sm:text-sm text-stone-500 hover:text-stone-800 transition" data-phase="2" data-i18n="phase2Tab">Phase 2: Months 6–14</button>
+            <button onclick="selectPhase(3)" class="tab-btn pb-2.5 text-xs sm:text-sm text-stone-500 hover:text-stone-800 transition" data-phase="3" data-i18n="phase3Tab">Phase 3: Months 14+</button>
+          </div>
+          <div id="phase-content" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <h3 class="font-semibold text-stone-900 text-base" data-i18n="mktTitle">Orthotic &amp; Prosthetic CAD/CAM Market</h3>
+          <p class="text-xs text-stone-500 mt-1 mb-4" data-i18n="mktDesc">
+            Global O&amp;P CAD/CAM software is projected to grow from $103M (2026) to $240M (2036) at 8.8% CAGR, with episode-of-care subscriptions removing friction for iterative socket check fits.
+          </p>
+        </div>
+        <div class="chart-container">
+          <canvas id="marketChart"></canvas>
+        </div>
+        <div class="mt-4 pt-3 border-t border-stone-100 text-xs text-stone-600" data-i18n="mktFoot">
+          <strong>Recommended Pricing:</strong> Episode-of-care subscription (first scan through definitive socket) rather than per-STL export fees.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="datasets" class="scroll-mt-24 space-y-6 pb-12">
+    <div class="max-w-3xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-amber-700" data-i18n="s6Eyebrow">Section 06 &bull; Engineering Data Acquisition</span>
+      <h2 class="text-2xl font-bold text-stone-900 mt-1" data-i18n="s6Title">Real-World Datasets for Software Development: What Exists &amp; How to Bootstrap</h2>
+      <p class="text-stone-600 text-sm mt-2 leading-relaxed" data-i18n="s6Desc">
+        <strong>The Honest Reality:</strong> Because a 3D residual limb scan linked to patient metadata is protected biometric health data under <strong>GDPR and HIPAA</strong>, there is <em>no</em> public Kaggle or HuggingFace dump of 10,000 paired Unrectified/Rectified (UP/RP) patient scans. However, you can start building and testing every layer of your codebase today using open-source prosthetic mesh toolkits, synthetic deformation pipelines, and local clinic archives.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="filterDatasets('all')" class="ds-filter active px-3.5 py-1.5 rounded-full text-xs font-semibold border border-stone-300 transition" data-ds="all" data-i18n="dsFAll">All Data Sources (6)</button>
+      <button onclick="filterDatasets('open')" class="ds-filter px-3.5 py-1.5 rounded-full text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition" data-ds="open" data-i18n="dsFOpen">Public &amp; Open-Source</button>
+      <button onclick="filterDatasets('synthetic')" class="ds-filter px-3.5 py-1.5 rounded-full text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition" data-ds="synthetic" data-i18n="dsFSyn">Synthetic Pair Generation</button>
+      <button onclick="filterDatasets('clinical')" class="ds-filter px-3.5 py-1.5 rounded-full text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition" data-ds="clinical" data-i18n="dsFClin">Clinical / Institutional Archives</button>
+    </div>
+
+    <div id="dataset-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <div class="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 shadow-sm">
+      <h3 class="font-bold text-stone-900 text-base sm:text-lg" data-i18n="bootTitle">Practical 3-Step Data Pipeline to Start Coding Immediately</h3>
+      <p class="text-xs text-stone-500 mt-1 mb-5" data-i18n="bootSub">Do not wait for a hospital IRB approval to write your geometry, CAD, and ML infrastructure.</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200 space-y-2">
+          <div class="text-xs font-bold text-teal-700" data-i18n="b1Badge">STEP 1 &bull; WEEK 1 (ZERO CLINICAL WAIT)</div>
+          <h4 class="font-bold text-stone-900 text-sm" data-i18n="b1Title">Build Geometry &amp; Synthetic UP/RP Pairs</h4>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="b1Desc">
+            Download sample limb meshes from <strong>AmpScan</strong> (University of Southampton) and <strong>NIH 3D</strong>. Write a Python script (using <code>trimesh</code> / <code>pyvista</code>) that applies known RBF radial displacements (e.g., &minus;4 mm PT bar indent, +3 mm fibular head relief, &minus;3% circumferential reduction) to generate 500 synthetic UP/RP pairs with exact mathematical ground truth to unit-test Layers 1–4.
+          </p>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200 space-y-2">
+          <div class="text-xs font-bold text-amber-700" data-i18n="b2Badge">STEP 2 &bull; MONTH 1 (LOCAL CLINIC ARCHIVE)</div>
+          <h4 class="font-bold text-stone-900 text-sm" data-i18n="b2Title">Extract 15–30 Anonymized Pairs in Veneto / EU</h4>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="b2Desc">
+            Partner with a single licensed <em>Officina Ortopedica</em> / <em>Tecnico Ortopedico</em> using Rodin4D, Vorum Canfit, or WillowWood OMEGA. Export 15–30 existing historical raw scans (UP) and their matching clinician-modified sockets (RP) stripped of patient names (GDPR Art. 89 anonymization) to train your first real <strong>PCA + ADM</strong> model.
+          </p>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200 space-y-2">
+          <div class="text-xs font-bold text-teal-700" data-i18n="b3Badge">STEP 3 &bull; ONGOING (DATA FLYWHEEL)</div>
+          <h4 class="font-bold text-stone-900 text-sm" data-i18n="b3Title">Capture Live CAD Edit Deltas + SCS</h4>
+          <p class="text-xs text-stone-600 leading-relaxed" data-i18n="b3Desc">
+            Once your CAD editor (Layer 4) is used by your partner prosthetist for check sockets, every case automatically logs <code>(Raw Scan, AI Proposal, Clinician Final RP, Socket Comfort Score)</code>—turning everyday clinical production into a proprietary, high-signal dataset.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="bg-stone-900 text-stone-400 py-8 border-t border-stone-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
+    <div data-i18n="footLeft">
+      <span class="text-stone-200 font-semibold">AI Prosthetic Socket Platform Blueprint</span> &bull; Synthesized from Clinical &amp; Biomechanical Literature
+    </div>
+    <div class="text-stone-300 font-medium" data-i18n="footCopy">
+      &copy; 2026 Deepak Kumar. All rights reserved.
+    </div>
+    <div data-i18n="footRight">
+      Designed for Human-in-the-Loop Clinical Decision Support &amp; EU MDR Compliance
+    </div>
+  </div>
+</footer>
+
+<script>
+const anatomyData = {
+  tt: [
+    {
+      title: "Required Anatomical Landmarks",
+      badge: "8 Key Markers",
+      items: [
+        "Mid-Patellar Tendon (MPT) & Patella",
+        "Tibial Crest & Tibial Tubercle",
+        "Fibular Head & Distal Fibula",
+        "Distal Tibia, Popliteal Fossa & Distal End"
+      ]
+    },
+    {
+      title: "Load Transfer & Relief Zones",
+      badge: "PTB / TSB Philosophy",
+      items: [
+        "Selective compression at Patellar Tendon Bar & paratibial flares",
+        "Mandatory relief builds over bony prominences (fibular head, tibial crest)",
+        "Supracondylar suspension carves above femoral epicondyles"
+      ]
+    },
+    {
+      title: "Alignment & Posture Metadata",
+      badge: "Pre-Scan Capture",
+      items: [
+        "Knee flexion angle at scan capture (typically 5–15°)",
+        "Liner thickness & distal pin vs. suction/vacuum suspension",
+        "Cross-sectional perimeter scaling by sock-ply equivalent"
+      ]
+    }
+  ],
+  tf: [
+    {
+      title: "Required Anatomical Landmarks",
+      badge: "Type A / G / B System",
+      items: [
+        "Type A (Palpated): Ischial tuberosity, greater trochanter, Scarpa's triangle",
+        "Type G (Geometric): Longitudinal femur axis & distal end",
+        "Type B (Brim): Proximal medial, lateral, anterior & posterior trimlines"
+      ]
+    },
+    {
+      title: "Brim Philosophy & Compliance",
+      badge: "IC / Subischial / Quad",
+      items: [
+        "Ischial Containment (IC) locks ramus/ischium for mediolateral stability",
+        "High soft-tissue deformation requires tissue-compliance metadata",
+        "Subischial brims lower proximal trimlines for seated comfort & ROM"
+      ]
+    },
+    {
+      title: "Angular Alignment Guardrails",
+      badge: "Mandatory Pre-Set",
+      items: [
+        "Initial Flexion: 3–5° (no contracture) or Thomas Angle + 5–10°",
+        "Adduction Angle: 7–10° recommended for Ischial Containment sockets",
+        "Controls femur abduction drift during mid-stance loading"
+      ]
+    }
+  ]
+};
+
+const layersData = [
+  {
+    num: "01",
+    title: "Ingestion and Case Store",
+    tagline: "Immutable baseline scan preservation and structured clinical intake.",
+    responsibilities: "Validates incoming 3D mesh watertightness/completeness, links scanner profiles (Shining 3D, Structure Sensor, OMEGA/BodyScan), and enforces structured clinical intake before allowing rectification. Preserves the untouched raw scan for longitudinal volume drift tracking.",
+    inputs: "STL, OBJ, PLY, .aop (AAOP1) meshes; patient intake form (age, sex, etiology, time since amputation, weight, activity level, liner type).",
+    algorithms: "Mesh topological repair; liner-offset tagging; longitudinal Auto-Align baseline indexing.",
+    outputs: "Clean immutable baseline mesh + validated JSON clinical metadata record."
+  },
+  {
+    num: "02",
+    title: "Landmarking and Canonical Registration",
+    tagline: "Establishing vertex-to-vertex correspondence across diverse patient scans.",
+    responsibilities: "Transforms arbitrary raw scanner point clouds/meshes into a unified anatomical coordinate system so statistical and neural models can compare identical anatomical locations across patients.",
+    inputs: "Baseline mesh + clinician-placed or auto-detected anatomical landmarks.",
+    algorithms: "1) Anatomical frame alignment; 2) Right-to-Left mirroring; 3) SVD rigid registration for historical UP/RP pairs; 4) Radial Basis Function (RBF) + Iterative Closest Point (ICP) non-rigid morphing onto a master Reference Mesh (e.g., 3,361 vertices or ≤3° cylindrical grid).",
+    outputs: "Standardized vertex-correspondent mesh ready for statistical or ML inference."
+  },
+  {
+    num: "03",
+    title: "Hybrid AI Engine",
+    tagline: "Predicting interpretable, region-specific socket modifications.",
+    responsibilities: "Generates an initial personalized socket modification proposal tailored to amputation level and patient profile. Outputs named clinical features rather than opaque vertex noise, paired with rule-based follow-up diagnostics.",
+    inputs: "Registered canonical mesh + patient clinical features (etiology, time since amp, soft-tissue profile).",
+    algorithms: "Level-specific PCA Statistical Shape Model (SSM) + Bayesian regressor (or clinic-specific PCA + Average Displacement Model for small datasets); propositional logic rules for follow-up pressure/fit troubleshooting.",
+    outputs: "Parametric rectification vector field + named feature overlays (PT bar, reliefs, global ply reduction)."
+  },
+  {
+    num: "04",
+    title: "Parametric CAD Studio",
+    tagline: "Human-in-the-loop clinical sculpting, brim trimming, and delta capture.",
+    responsibilities: "Provides prosthetists with familiar clinical sculpting tools to review, accept, or override AI proposals. Logs the exact geometric delta between the AI suggestion and final clinician design as supervised training data.",
+    inputs: "Baseline mesh + AI rectification overlays + clinician interactive adjustments.",
+    algorithms: "Zone-based sculpt/smooth; circumferential sock-ply scaling; flexion/adduction setters; spline brim trimline editor; mesh delta computation (Final RP minus AI Proposal).",
+    outputs: "Clinician-approved Rectified Positive (RP) mesh + structured audit & active-learning delta log."
+  },
+  {
+    num: "05",
+    title: "Structural and CAM Compiler",
+    tagline: "Enforcing ISO 10328 mechanical safety and fabrication readiness.",
+    responsibilities: "Converts the approved internal socket surface into a structurally validated manufacturing file. Prevents thin-wall fractures and distal pylon failures before export.",
+    inputs: "Approved RP mesh + suspension hardware selection + printer/carver material profile.",
+    algorithms: "Parametric shell extrusion (≥6 mm MJF PA12, ≥7 mm PLA); filleted distal pyramid boss & continuous fiber channels; adjustable-panel travel stops; mandatory clinician checklist gate.",
+    outputs: "Watertight STL/3MF print package or CNC foam carving toolpath."
+  },
+  {
+    num: "06",
+    title: "Outcome and Active Learning Loop",
+    tagline: "Post-market clinical follow-up and continuous template refinement.",
+    responsibilities: "Tracks patient comfort and residual limb volume changes across check and definitive sockets, feeding validated outcomes back into clinic template updates and EU MDR Post-Market Clinical Follow-up (PMCF).",
+    inputs: "Socket Comfort Score (SCS), PEQ/OPUS scores, follow-up scans, clinician CAD edit deltas.",
+    algorithms: "Longitudinal Auto-Align volume difference calculation; supervised retraining pipeline weighted by high-SCS definitive sockets.",
+    outputs: "Updated clinic-specific SSM weights + regulatory PMCF surveillance reports."
+  }
+];
+
+const dataBudgets = [
+  {
+    label: "0",
+    tier: "Tier 0: Propositional Logic & Parametric Rules",
+    title: "Cold-Start Clinical Decision Support (Zero Historical Scans)",
+    desc: "When launching without historical UP/RP pairs, rely on parametric anatomical templates driven by expert clinical rules and follow-up symptom logic (e.g., differentiating distal end pain caused by short socket length vs. loose proximal suspension).",
+    pros: "Zero training data required; 100% transparent causal rules; immediate CAD productivity.",
+    risk: "Requires manual clinician sculpting for initial baseline rectification."
+  },
+  {
+    label: "9–15",
+    tier: "Tier 1: Prosthetist-Specific PCA + Average Displacement Model (ADM)",
+    title: "Single-Clinic Onboarding (9 Transfemoral / 15 Transtibial Pairs)",
+    desc: "Proven by Politecnico di Milano & INAIL (SocketFactory): applying PCA + ADM on just 9–15 paired scans captures an individual prosthetist's implicit technique (explaining ~78.1% of shape variance in the first 4 modes).",
+    pros: "Feasible on small clinic datasets; benchmarks directly against manual repeatability limits (3.6 mm).",
+    risk: "Tailored to one clinician's style; requires outlier guardrails for atypical limb morphologies."
+  },
+  {
+    label: "150–250",
+    tier: "Tier 2: Multi-Site Statistical Shape Model (PCA) + Bayesian Inference",
+    title: "Production Clinical Co-Pilot (NHS EG Socket Architecture)",
+    desc: "Validated in the 3-clinic NHS crossover trial (163 CASD records): predicts explicit, named clinical features (PT bar carve, fibular relief, gross volume reduction) conditioned on patient metadata.",
+    pros: "Clinically noninferior comfort (8.6 vs 8.8 SCS); outputs remain fully editable by zone.",
+    risk: "Requires consistent landmarking and feature decomposition across training records."
+  },
+  {
+    label: "1,000+",
+    tier: "Tier 3: Deep 3D Geometric Networks (PointNet++ / Mesh GNNs)",
+    title: "Large-Scale Non-Linear Vertex Displacement Models",
+    desc: "Architectures like PointNet++ or Graph Neural Networks operating on aligned 3,361-vertex meshes can capture subtle non-linear surface variations across massive multi-center registries.",
+    pros: "Learns complex anatomical interactions directly from 3D mesh topology.",
+    risk: "Black-box vertex outputs resist clinician zone editing and trigger stricter EU AI Act scrutiny."
+  }
+];
+
+const phasesData = {
+  1: {
+    badge: "Months 1–6 &bull; Low Regulatory Friction",
+    title: "Phase 1: Internal Workshop / Central-Fab Pilot",
+    summary: "Partner directly with 1–2 licensed prosthetists (e.g., a registered Tecnico Ortopedico in Italy) or a central fabrication lab. Deploy Layers 1, 2, 4, and 5 as an internal digital workbench.",
+    bullets: [
+      "Operate under EU MDR Annex XIII Custom-Made Device prescription workflow—no Notified Body software audit needed for internal tool use.",
+      "Generate immediate per-socket fabrication revenue while accumulating 50–150 clean UP/RP scan pairs.",
+      "Capture baseline Socket Comfort Scores (SCS) and clinician edit logs from day one."
+    ]
+  },
+  2: {
+    badge: "Months 6–14 &bull; AI Co-Pilot &amp; QMS Build",
+    title: "Phase 2: Clinic-Specific AI Co-Pilot &amp; Audit Infrastructure",
+    summary: "Train level-specific PCA + ADM / Bayesian SSM predictors on Phase 1 pairs while building ISO 13485 and IEC 62304 engineering discipline into the codebase.",
+    bullets: [
+      "Keep AI strictly as an editable starting proposal in Layer 4; log every clinician override delta.",
+      "Implement IEC 62304 software lifecycle traceability, versioned model weights, and cybersecurity controls.",
+      "Validate digital rectification error against within-prosthetist repeatability (≤3.6 mm across 95% vertices)."
+    ]
+  },
+  3: {
+    badge: "Months 14+ &bull; Commercial SaaS Scale",
+    title: "Phase 3: External SaaS &amp; Multi-Center Validation",
+    summary: "Before licensing standalone cloud software to third-party clinics, complete EU MDR Rule 11 (Class IIa) and EU AI Act High-Risk technical documentation.",
+    bullets: [
+      "Execute a prospective noninferiority trial comparing AI-assisted workflow vs. conventional CAD/CAM on SCS, wear time, and check-socket count.",
+      "Enforce mandatory human-oversight gates and bias monitoring per EU AI Act Articles 8–15.",
+      "Launch episode-of-care SaaS subscriptions (first scan through definitive socket) rather than per-STL fees."
+    ]
+  }
+};
+
+const datasetsCatalog = [
+  {
+    category: "open",
+    badge: "Open-Source Python + Meshes",
+    badgeColor: "bg-teal-50 text-teal-800 border-teal-200",
+    title: "AmpScan (University of Southampton)",
+    format: "Python API + Sample .STL Limb Meshes",
+    access: "Immediate / Free (GitHub & PyPI)",
+    useCase: "Specifically built for prosthetic socket analysis. Includes real residual limb STL scans, baseline registration, ICP alignment, and surface deviation heatmap functions to build Layer 2 immediately."
+  },
+  {
+    category: "open",
+    badge: "Public 3D Repositories",
+    badgeColor: "bg-teal-50 text-teal-800 border-teal-200",
+    title: "NIH 3D Print Exchange & Thingiverse Prosthetics",
+    format: "Unpaired .STL / .OBJ Socket & Limb Models",
+    access: "Immediate / Free Download",
+    useCase: "Contains dozens of open-source transtibial/transfemoral socket shells and limb models (e.g., e-NABLE, Limbitless, academic uploads). Ideal for stress-testing Layer 1 mesh healing and Layer 5 wall extrusion."
+  },
+  {
+    category: "open",
+    badge: "3D Human Shape Benchmarks",
+    badgeColor: "bg-teal-50 text-teal-800 border-teal-200",
+    title: "FAUST / TOSCA / ShapeNet Anatomical Meshes",
+    format: "Watertight Non-Rigid 3D Meshes",
+    access: "Immediate / Academic & Dev Use",
+    useCase: "Standard computer-vision benchmarks for non-rigid mesh correspondence. Use them to validate your RBF + ICP vertex-morphing accuracy and PCA Statistical Shape Model math before clinical scans arrive."
+  },
+  {
+    category: "synthetic",
+    badge: "Programmatic Ground Truth",
+    badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
+    title: "Synthetic UP/RP Deformation Generator",
+    format: "Python (trimesh + scipy RBF) -> 500+ Pairs",
+    access: "Build in 2 Days",
+    useCase: "Take real raw limb scans (from AmpScan or a test scanner) and apply parameterized clinical deformations (PT bar carve, fibular relief, distal elongation, ply scaling) to create unlimited UP/RP pairs with known ground-truth vectors."
+  },
+  {
+    category: "clinical",
+    badge: "Academic / Institutional Partner",
+    badgeColor: "bg-stone-100 text-stone-800 border-stone-300",
+    title: "Politecnico di Milano / INAIL & UK Southampton Cohorts",
+    format: "Paired UP/RP Datasets + Clinical Metadata",
+    access: "Research Collaboration / DUA",
+    useCase: "Benchmark datasets behind SocketFactory (PoliMi/INAIL, Italy) and the NHS Evidence-Generated Socket trials (163 CASD records). Accessible via formal research partnership or university spin-off collaboration."
+  },
+  {
+    category: "clinical",
+    badge: "Fastest Commercial Path",
+    badgeColor: "bg-stone-100 text-stone-800 border-stone-300",
+    title: "Local Officina Ortopedica Legacy CAD Archives",
+    format: "Exported .STL / .aop (Rodin4D, Vorum, OMEGA)",
+    access: "B2B Pilot Agreement (GDPR Anonymized)",
+    useCase: "Existing prosthetic workshops already sit on hundreds of paired raw scans (UP) and final carved sockets (RP) on their local hard drives. Exporting 15–30 anonymized pairs gives you real, production-grade clinical data."
+  }
+];
+
+let currentLang = 'en';
+let currentAnatomyLevel = 'tt';
+let currentLayerIdx = 0;
+let currentBudgetIdx = 1;
+let currentPhaseNum = 1;
+let currentDsFilter = 'all';
+let chartInstances = {};
+
+const staticItText = {
+  headerTitle: "Piattaforma IA Invaso Protesico",
+  headerSub: "Supporto alle Decisioni Cliniche Human-in-the-Loop &amp; Architettura CAD Parametrica",
+  nav1: "1. Realtà Clinica",
+  nav2: "2. Pipeline 6 Livelli",
+  nav3: "3. IA e Budget Dati",
+  nav4: "4. ISO 10328 &amp; CAD",
+  nav5: "5. MDR UE &amp; Roadmap",
+  nav6: "6. Dataset Sviluppo",
+  heroBadge: "<span>&#9881;</span> Blueprint Architetturale per l'Implementazione Clinica Reale",
+  heroTitle: "Costruire un Co-Pilota Clinico Modificabile, Non una Scatola Nera &laquo;Scan-to-Print&raquo;",
+  heroDesc: "Per materializzare una piattaforma IA per invasi protesici nelle officine reali, disaccoppiare il <strong>motore geometrico e predittivo IA</strong> (reperi anatomici, registrazione canonica della mesh, Statistical Shape Modeling e modifiche parametriche a zone) dalla <strong>fabbricazione fisica</strong>. Ogni output IA deve fungere da base modificabile regione per regione da un Tecnico Ortopedico abilitato, acquisendo i delta di modifica come segnale pulito per l'addestramento nel rispetto del percorso MDR UE su misura.",
+  kpi1Label: "Studio NHS EG (SCS)",
+  kpi1Sub: "vs 8.8 CAD clinico (P=0.43)",
+  kpi2Label: "Dataset Cold-Start",
+  kpi2Val: "9–15 Coppie",
+  kpi2Sub: "PCA + ADM per tecnico",
+  kpi3Label: "Mercato CAD 2036",
+  kpi3Sub: "8.8% CAGR ($66M invasi)",
+  kpi4Label: "Standard Fatica",
+  kpi4Val: "3,0M Cicli",
+  kpi4Sub: "Regole carico distale ISO 10328",
+  s1Eyebrow: "Sezione 01 &bull; Realtà Cliniche e Biomeccaniche",
+  s1Title: "Perché Ottimizzare Solo i Picchi di Pressione Fallisce e Serve la Supervisione Umana",
+  s1Desc: "Prima di scrivere pipeline di machine learning, funzioni obiettivo e interfacce devono rispettare tre evidenze empiriche provenienti da trial clinici e studi biomeccanici. Esplora i dati qui sotto o seleziona i vincoli anatomici Transtibiali e Transfemorali.",
+  s1C1Title: "Benchmark Clinici: Comfort e Utilizzo Quotidiano",
+  s1C1Badge: "Dati NHS e Campo",
+  s1C1Desc: "I dati crossover NHS (n=19 arti) dimostrano che i template Evidence-Generated (EG) eguagliano il comfort del clinico riducendo la varianza — ma il 73,8% della letteratura sugli invasi stampati 3D manca di RCT, rendendo indispensabili strumenti di modifica clinica.",
+  s1C1Foot: "<strong>Concetto Chiave:</strong> Presentare le predizioni IA come zone CAD modificabili.",
+  s1C1Tag: "Zero RCT autonomi",
+  s1C2Title: "Il Paradosso della Pressione d'Interfaccia nei Compiti Motori",
+  s1C2Badge: "Transfemorale kPa",
+  s1C2Desc: "Gli invasi stabili a Contenimento Ischiatico (IC) mostrano pressioni medio-laterali <em>più elevate</em> (fino a 113,8 kPa) rispetto agli invasi larghi dove una bassa pressione indica pistoning/movimento dannoso — e stringere troppo aumenta il rischio di lesioni da taglio.",
+  s1C2Foot: "<strong>Concetto Chiave:</strong> Usare FEA/PINN come ausilio visivo, non come ottimizzatore cieco.",
+  s1C2Tag: "Taglio &ne; Pressione Normale",
+  anatTitle: "Modelli Separati Obbligatori: Vincoli per Livello Anatomico",
+  anatDesc: "Un modello addestrato su arti transtibiali non può generalizzare all'anatomia transfemorale. Seleziona il livello per esaminare reperi e regole.",
+  btnTt: "Transtibiale (Sotto-Ginocchio)",
+  btnTf: "Transfemorale (Sopra-Ginocchio)",
+  s2Eyebrow: "Sezione 02 &bull; Architettura Modulare di Sistema",
+  s2Title: "Pipeline Software End-to-End a 6 Livelli",
+  s2Desc: "Seleziona uno dei sei servizi disaccoppiati per ispezionare responsabilità ingegneristiche, formati in ingresso, algoritmi matematici e output. Salvare la scansione iniziale immutabile insieme a ogni delta clinico abilita sia l'audit MDR UE che l'active learning.",
+  l1Badge: "LIVELLO 01", l1Name: "Acquisizione &amp; Archivio", l1Sub: "STL/OBJ/.aop + Metadati",
+  l2Badge: "LIVELLO 02", l2Name: "Reperi &amp; Registrazione", l2Sub: "SVD + RBF + Morphing ICP",
+  l3Badge: "LIVELLO 03", l3Name: "Motore IA Ibrido", l3Sub: "PCA SSM + Bayes / ADM",
+  l4Badge: "LIVELLO 04", l4Name: "Studio CAD Parametrico", l4Sub: "Zone &amp; Log dei Delta",
+  l5Badge: "LIVELLO 05", l5Name: "Strutturale &amp; CAM", l5Sub: "ISO 10328 &amp; STL/3MF",
+  l6Badge: "LIVELLO 06", l6Name: "Esiti &amp; Apprendimento", l6Sub: "SCS/PEQ &amp; Riaddestramento",
+  s3Eyebrow: "Sezione 03 &bull; Strategia di Machine Learning e Geometria",
+  s3Title: "Scegliere il Livello IA Giusto per il Volume di Dati",
+  s3Desc: "Adottare reti 3D profonde (PointNet++, GNN) su dataset piccoli porta a grave overfitting e rumore sui vertici non modificabile. Scorri il cursore sulle coppie UP/RP disponibili per vedere l'architettura consigliata e i benchmark.",
+  sliderLabel: "Coppie Storiche UP/RP Disponibili",
+  sliderSub: "Simula il budget dati della tua officina o rete multicentrica",
+  pairsUnit: "Coppie",
+  tick0: "0 Coppie (Solo Regole)",
+  tick1: "9–15 Coppie (Singola Officina)",
+  tick2: "150–250 Coppie (Multi-Sede)",
+  tick3: "1.000+ Coppie (Enterprise)",
+  bench1Label: "Ripetibilità Manuale (95% V)",
+  bench1Sub: "Soglia target accuratezza digitale",
+  bench2Label: "Ripetibilità Zona MPT",
+  bench2Sub: "Regione di carico ad alta precisione",
+  bench3Label: "Soglia MDC Perimetro",
+  bench3Sub: "Minima Variazione Rilevabile",
+  s3C1Title: "Modificabilità Clinica vs. Fabbisogno Dati",
+  s3C1Desc: "Perché una strategia ibrida a due stadi (PCA+ADM &rarr; SSM Bayesiano) supera le reti black-box sui vertici per l'adozione clinica.",
+  s3C1Foot: "<strong>Livello Logica Proposizionale:</strong> Abbina gli SSM geometrici a regole causali (es. dolore distale + bassa pressione su Scarpa &rarr; stringere il bordo prossimale anziché allungare l'invaso).",
+  s4Eyebrow: "Sezione 04 &bull; Ingegneria Strutturale e Sicurezza CAM",
+  s4Title: "Compilatore CAD-to-CAM e Controlli di Sicurezza ISO 10328",
+  s4Desc: "In uno studio sul campo di 2,5 anni in Sierra Leone, 6 invasi stampati 3D su 9 hanno subito cedimenti strutturali tra il giorno 361 e il 756. Poiché la norma ISO 10328 testa i carichi flettenti distali senza fissare gli spessori di parete, il compilatore CAM deve imporre regole per materiale prima dello sblocco STL/3MF.",
+  camSimTitle: "Verifica Pre-Volo Interattiva Compilatore CAM",
+  matLabel: "Processo Produttivo e Materiale",
+  mat1: "Stampa 3D HP MJF — Nylon PA12",
+  mat2: "Stampa 3D FDM — PLA Rinforzato (Infill 40%)",
+  mat3: "Stampa Rinforzata Fibra Carbonio Continua (VA-MADE)",
+  mat4: "Fresatura CNC Poliuretano &rarr; Laminazione Carbonio/Termoplastico",
+  wallLabel: "Spessore Uniforme Parete Configurato",
+  wTick1: "3,0 mm (Alto Rischio Rottura)",
+  chk1: "Boccola Piramidale Distale Raccordata e Canali di Rinforzo",
+  chk2: "Finecorsa Geometrici Rigidi su Pannelli Regolabili",
+  chk3: "Firma Tecnico Ortopedico Abilitato su Bordi e Reperi Completata",
+  gNote1Title: "Concentrazione Cedimenti Distali",
+  gNote1Desc: "Le fratture sul campo si concentrano alle interfacce del pilone distale dove i momenti flettenti raggiungono il picco.",
+  gNote2Title: "Sicurezza Volume Regolabile",
+  gNote2Desc: "Il 75% degli invasi regolabili commerciali usa pannelli circonferenziali; imporre finecorsa min/max contro ischemia tissutale.",
+  s5Eyebrow: "Sezione 05 &bull; Esecuzione Regolatoria e Commerciale",
+  s5Title: "Strategia MDR UE / AI Act e Roadmap in 3 Fasi",
+  s5Desc: "Nell'Unione Europea — e in particolare in Italia, dove solo un <em>Tecnico Ortopedico</em> abilitato può fabbricare dispositivi ortopedici su misura — separare il software interno di officina dal SaaS esterno protegge i tempi di lancio dai colli di bottiglia di Classe IIa.",
+  mdrCard1Badge: "INVASO FISICO",
+  mdrCard1Title: "Dispositivo Su Misura MDR UE",
+  mdrCard1Desc: "Disciplinato da <strong>Articolo 2(3) e Allegato XIII</strong>. Realizzato esclusivamente per un singolo paziente su prescrizione scritta. <strong>Senza marcatura CE</strong> ed esente EUDAMED, ma richiede dichiarazione Allegato XIII, conservazione 10 anni, PMCF, PRRC e iscrizione <em>Tecnico Ortopedico</em> in Italia.",
+  mdrCard2Badge: "SAAS ESTERNO",
+  mdrCard2Title: "MDR Regola 11 &amp; EU AI Act",
+  mdrCard2Desc: "Il software standalone venduto a cliniche terze ricade nella <strong>Regola 11 Allegato VIII MDR</strong> (base <strong>Classe IIa</strong> per MDCG 2019-11, aumentando costi/tempi di 2–4&times;) oltre agli obblighi <strong>EU AI Act Art. 6(1)</strong> su logging, data governance e supervisione umana.",
+  phase1Tab: "Fase 1: Mesi 1–6",
+  phase2Tab: "Fase 2: Mesi 6–14",
+  phase3Tab: "Fase 3: Mesi 14+",
+  mktTitle: "Mercato CAD/CAM Ortopedico e Protesico",
+  mktDesc: "Il mercato globale software CAD/CAM O&amp;P crescerà da $103M (2026) a $240M (2036) con CAGR 8,8%; abbonamenti per episodio di cura eliminano attriti nelle prove invaso.",
+  mktFoot: "<strong>Pricing Consigliato:</strong> Abbonamento per episodio di cura (dalla prima scansione all'invaso definitivo) anziché tariffe per singolo export STL.",
+  s6Eyebrow: "Sezione 06 &bull; Acquisizione Dati per Sviluppo Software",
+  s6Title: "Dataset Reali per lo Sviluppo: Cosa Esiste e Come Avviarsi Subito",
+  s6Desc: "<strong>La Realtà Onesta:</strong> Poiché una scansione 3D di moncone collegata a metadati clinici è dato biometrico sanitario protetto da <strong>GDPR e HIPAA</strong>, <em>non esiste</em> un dump pubblico Kaggle o HuggingFace con 10.000 coppie UP/RP di pazienti. Puoi però sviluppare e testare ogni livello oggi stesso con toolkit open-source, deformazioni sintetiche e archivi locali di officina.",
+  dsFAll: "Tutte le Fonti (6)",
+  dsFOpen: "Pubblici &amp; Open-Source",
+  dsFSyn: "Generazione Sintetica",
+  dsFClin: "Archivi Clinici / Istituzionali",
+  bootTitle: "Pipeline Pratica in 3 Fasi per Iniziare a Programmare Subito",
+  bootSub: "Non attendere l'approvazione IRB ospedaliera per scrivere l'infrastruttura geometrica, CAD e ML.",
+  b1Badge: "FASE 1 &bull; SETTIMANA 1 (ATTESA ZERO)",
+  b1Title: "Costruisci Geometria e Coppie Sintetiche UP/RP",
+  b1Desc: "Scarica mesh campione da <strong>AmpScan</strong> (Univ. Southampton) e <strong>NIH 3D</strong>. Scrivi uno script Python (<code>trimesh</code> / <code>pyvista</code>) che applica spostamenti radiali RBF noti (es. &minus;4 mm barra PT, +3 mm scarico perone, &minus;3% riduzione circonferenziale) generando 500 coppie sintetiche UP/RP con ground truth esatta per i test dei Livelli 1–4.",
+  b2Badge: "FASE 2 &bull; MESE 1 (ARCHIVIO OFFICINA LOCALE)",
+  b2Title: "Estrai 15–30 Coppie Anonimizzate in Veneto / UE",
+  b2Desc: "Collabora con una singola <em>Officina Ortopedica</em> / <em>Tecnico Ortopedico</em> dotata di Rodin4D, Vorum Canfit o OMEGA. Esporta 15–30 scansioni storiche grezze (UP) e i corrispondenti invasi rettificati (RP) anonimizzati (GDPR Art. 89) per addestrare il primo modello reale <strong>PCA + ADM</strong>.",
+  b3Badge: "FASE 3 &bull; CONTINUO (DATA FLYWHEEL)",
+  b3Title: "Cattura Delta CAD Live + Socket Comfort Score",
+  b3Desc: "Una volta che lo Studio CAD (Livello 4) è utilizzato dal tecnico partner per gli invasi di prova, ogni caso registra automaticamente <code>(Scansione Grezza, Proposta IA, RP Finale Clinico, Socket Comfort Score)</code>, trasformando la produzione quotidiana in un dataset proprietario ad alto valore.",
+  footLeft: "<span class=\"text-stone-200 font-semibold\">Blueprint Piattaforma IA Invaso Protesico</span> &bull; Sintetizzato dalla Letteratura Clinica e Biomeccanica",
+  footCopy: "&copy; 2026 Deepak Kumar. Tutti i diritti riservati.",
+  footRight: "Progettato per Supporto Decisionale Clinico Human-in-the-Loop e Conformità MDR UE"
+};
+
+const anatomyDataIt = {
+  tt: [
+    {
+      title: "Reperi Anatomici Obbligatori",
+      badge: "8 Marker Chiave",
+      items: [
+        "Tendine Rotuleo Medio (MPT) e Rotula",
+        "Cresta Tibiale e Tuberosità Tibiale",
+        "Testa del Perone e Perone Distale",
+        "Tibia Distale, Fossa Poplitea ed Estremità Distale"
+      ]
+    },
+    {
+      title: "Zone di Carico e Scarico",
+      badge: "Filosofia PTB / TSB",
+      items: [
+        "Compressione selettiva su barra Tendine Rotuleo e alette paratibiali",
+        "Scarichi obbligatori su prominenze ossee (testa perone, cresta tibiale)",
+        "Presa sovracondiloidea sopra i condili femorali"
+      ]
+    },
+    {
+      title: "Metadati di Allineamento e Postura",
+      badge: "Acquisizione Pre-Scansione",
+      items: [
+        "Angolo di flessione del ginocchio in scansione (tipicamente 5–15°)",
+        "Spessore cuffia/liner e sospensione pin vs. suction/vacuum",
+        "Scala perimetrale delle sezioni per spessore calza equivalente"
+      ]
+    }
+  ],
+  tf: [
+    {
+      title: "Reperi Anatomici Obbligatori",
+      badge: "Sistema Tipo A / G / B",
+      items: [
+        "Tipo A (Palpati): Tuberosità ischiatica, grande trocantere, triangolo di Scarpa",
+        "Tipo G (Geometrici): Asse longitudinale del femore ed estremità distale",
+        "Tipo B (Bordi): Linee di taglio prossimali mediale, laterale, anteriore e posteriore"
+      ]
+    },
+    {
+      title: "Filosofia del Bordo e Tessuti Molli",
+      badge: "IC / Sub-Ischiatico / Quad",
+      items: [
+        "Contenimento Ischiatico (IC) blocca ramo/ischio per stabilità medio-laterale",
+        "Elevata deformazione dei tessuti molli richiede metadati di cedevolezza",
+        "Bordi sub-ischiatici abbassano il profilo prossimale per comfort da seduto e ROM"
+      ]
+    },
+    {
+      title: "Vincoli di Allineamento Angolare",
+      badge: "Pre-Impostazione Obbligatoria",
+      items: [
+        "Flessione iniziale: 3–5° (senza contrattura) o Angolo di Thomas + 5–10°",
+        "Angolo di Adduzione: 7–10° raccomandati per invasi a Contenimento Ischiatico",
+        "Controlla la deriva in abduzione del femore in fase di carico intermedio"
+      ]
+    }
+  ]
+};
+
+const layersDataIt = [
+  {
+    num: "01",
+    title: "Acquisizione e Archivio Casi",
+    tagline: "Conservazione immutabile della scansione iniziale e anamnesi strutturata.",
+    responsibilities: "Valida tenuta stagna e completezza della mesh 3D in ingresso, associa i profili scanner (Shining 3D, Structure Sensor, OMEGA/BodyScan) e impone l'inserimento dei dati clinici prima della rettifica. Mantiene intatta la scansione grezza per tracciare variazioni volumetriche.",
+    inputs: "Mesh STL, OBJ, PLY, .aop (AAOP1); scheda paziente (età, sesso, eziologia, mesi da amputazione, peso, livello K, tipo di cuffia).",
+    algorithms: "Riparazione topologica mesh; compensazione spessore liner; indicizzazione Auto-Align longitudinale.",
+    outputs: "Mesh di base immutabile pulita + record JSON validato dei metadati clinici."
+  },
+  {
+    num: "02",
+    title: "Reperi e Registrazione Canonica",
+    tagline: "Corrispondenza vertice-a-vertice tra scansioni di pazienti diversi.",
+    responsibilities: "Trasforma nuvole di punti/mesh grezze da scanner in un sistema di coordinate anatomiche unificato così che modelli statistici e neurali confrontino posizioni anatomiche identiche.",
+    inputs: "Mesh di base + reperi anatomici posizionati dal clinico o rilevati automaticamente.",
+    algorithms: "1) Allineamento sistema anatomico; 2) Specchiatura Destro-Sinistro; 3) Registrazione rigida SVD per coppie storiche UP/RP; 4) Morphing non rigido RBF + ICP su Mesh di Riferimento canonica (es. 3.361 vertici / griglia ≤3°).",
+    outputs: "Mesh standardizzata con corrispondenza dei vertici pronta per inferenza statistica o ML."
+  },
+  {
+    num: "03",
+    title: "Motore IA Ibrido",
+    tagline: "Predizione di modifiche dell'invaso interpretabili e specifiche per regione.",
+    responsibilities: "Genera una proposta iniziale personalizzata di rettifica tarata su livello e profilo clinico. Produce parametri clinici nominati anziché rumore opaco sui vertici, abbinati a diagnostica basata su regole.",
+    inputs: "Mesh canonica registrata + caratteristiche cliniche del paziente (eziologia, anzianità moncone, tessuti molli).",
+    algorithms: "Statistical Shape Model PCA per livello + regressore Bayesiano (oppure PCA + Average Displacement Model per piccoli dataset); regole proposizionali per troubleshooting al follow-up.",
+    outputs: "Campo vettoriale di rettifica parametrico + zone nominate (barra PT, scarichi, riduzione globale calza)."
+  },
+  {
+    num: "04",
+    title: "Studio CAD Parametrico",
+    tagline: "Scultura clinica human-in-the-loop, linea di taglio e cattura dei delta.",
+    responsibilities: "Fornisce ai tecnici ortopedici strumenti familiari per esaminare, accettare o modificare le proposte IA. Registra l'esatto delta geometrico tra suggerimento IA e design finale come dato supervisionato.",
+    inputs: "Mesh di base + overlay di rettifica IA + modifiche interattive del clinico.",
+    algorithms: "Scultura/levigatura a zone; riduzione circonferenziale; controllo flessione/adduzione; editor spline linea di taglio; calcolo delta mesh (RP Finale meno Proposta IA).",
+    outputs: "Mesh Rectified Positive (RP) approvata dal clinico + log strutturato audit e active learning."
+  },
+  {
+    num: "05",
+    title: "Compilatore Strutturale e CAM",
+    tagline: "Applicazione sicurezza meccanica ISO 10328 e preparazione produzione.",
+    responsibilities: "Converte la superficie interna approvata dell'invaso in un file produttivo strutturalmente validato, prevenendo fratture da pareti sottili o cedimenti della boccola distale.",
+    inputs: "Mesh RP approvata + selezione hardware di sospensione + profilo materiale stampante/fresa.",
+    algorithms: "Estrusione parametrica guscio (≥6 mm MJF PA12, ≥7 mm PLA); boccola piramidale distale raccordata e canali fibra; finecorsa pannelli regolabili; checklist clinica obbligatoria.",
+    outputs: "Pacchetto stampa STL/3MF a tenuta stagna o percorso fresa CNC per modello in poliuretano."
+  },
+  {
+    num: "06",
+    title: "Loop Esiti e Apprendimento Attivo",
+    tagline: "Sorveglianza clinica post-commercializzazione (PMCF) e affinamento template.",
+    responsibilities: "Monitora comfort del paziente e variazioni volumetriche tra invaso di prova e definitivo, alimentando l'aggiornamento dei pesi d'officina e la documentazione PMCF MDR UE.",
+    inputs: "Socket Comfort Score (SCS), punteggi PEQ/OPUS, scansioni di follow-up, delta CAD clinici.",
+    algorithms: "Calcolo variazione volumetrica longitudinale Auto-Align; riaddestramento supervisionato pesato sugli invasi definitivi ad alto SCS.",
+    outputs: "Pesi SSM d'officina aggiornati + report regolatori di sorveglianza PMCF."
+  }
+];
+
+const dataBudgetsIt = [
+  {
+    label: "0",
+    tier: "Tier 0: Logica Proposizionale &amp; Regole Parametriche",
+    title: "Supporto Decisionale Cold-Start (Zero Scansioni Storiche)",
+    desc: "All'avvio senza coppie storiche UP/RP, ci si affida a template anatomici parametrici guidati da regole cliniche esperte e logica sui sintomi (es. distinguere il dolore distale da invaso corto rispetto a sospensione prossimale lenta).",
+    pros: "Zero dati di training richiesti; regole causali trasparenti al 100%; produttività CAD immediata.",
+    risk: "Richiede scultura manuale del clinico per la rettifica iniziale di base."
+  },
+  {
+    label: "9–15",
+    tier: "Tier 1: PCA per Tecnico + Average Displacement Model (ADM)",
+    title: "Avvio Singola Officina (9 Coppie Transfemorali / 15 Transtibiali)",
+    desc: "Dimostrato da Politecnico di Milano &amp; INAIL (SocketFactory): applicando PCA + ADM su sole 9–15 scansioni appaiate si cattura la tecnica implicita del singolo tecnico (~78,1% varianza nei primi 4 modi).",
+    pros: "Fattibile su piccoli dataset locali; confrontabile direttamente con i limiti di ripetibilità manuale (3,6 mm).",
+    risk: "Tarato sullo stile del singolo tecnico; richiede guardrails per morfologie atipiche."
+  },
+  {
+    label: "150–250",
+    tier: "Tier 2: Statistical Shape Model Multi-Sede (PCA) + Inferenza Bayesiana",
+    title: "Co-Pilota Clinico di Produzione (Architettura NHS EG Socket)",
+    desc: "Validato nel trial crossover NHS su 3 cliniche (163 record CASD): predice parametri clinici espliciti e nominati (barra PT, scarico perone, riduzione volumetrica) condizionati ai metadati del paziente.",
+    pros: "Comfort clinicamente non inferiore (8,6 vs 8,8 SCS); output modificabile per singola zona.",
+    risk: "Richiede reperi coerenti e decomposizione uniforme tra i record storici."
+  },
+  {
+    label: "1.000+",
+    tier: "Tier 3: Reti Geometriche Deep 3D (PointNet++ / Mesh GNN)",
+    title: "Modelli Non Lineari su Larga Scala per Spostamento Vertici",
+    desc: "Architetture come PointNet++ o Graph Neural Networks su mesh allineate da 3.361 vertici possono catturare sottili variazioni non lineari in grandi registri multicentrici.",
+    pros: "Apprende interazioni anatomiche complesse direttamente dalla topologia della mesh 3D.",
+    risk: "Output black-box sui vertici ostacola l'editing per zone e comporta maggiori verifiche EU AI Act."
+  }
+];
+
+const phasesDataIt = {
+  1: {
+    badge: "Mesi 1–6 &bull; Basso Attrito Regolatorio",
+    title: "Fase 1: Pilota Interno Officina / Centro Fresa",
+    summary: "Collabora direttamente con 1–2 Tecnici Ortopedici abilitati o un centro di fresatura centrale. Distribuisci i Livelli 1, 2, 4 e 5 come banco digitale interno.",
+    bullets: [
+      "Opera nel flusso Dispositivo Su Misura MDR UE Allegato XIII su prescrizione — nessuna verifica di Organismo Notificato necessaria per uso software interno.",
+      "Genera ricavi immediati per singolo invaso accumulando 50–150 coppie pulite UP/RP.",
+      "Registra Socket Comfort Score (SCS) e log dei delta clinici fin dal primo giorno."
+    ]
+  },
+  2: {
+    badge: "Mesi 6–14 &bull; Co-Pilota IA &amp; Sistema Qualità",
+    title: "Fase 2: Co-Pilota IA d'Officina e Infrastruttura di Audit",
+    summary: "Addestra i predittori PCA + ADM / SSM Bayesiano per livello sulle coppie della Fase 1 integrando la disciplina ISO 13485 e IEC 62304 nel codice.",
+    bullets: [
+      "Mantieni l'IA rigorosamente come proposta iniziale modificabile nel Livello 4; registra ogni modifica del tecnico.",
+      "Implementa tracciabilità ciclo di vita software IEC 62304, versionamento pesi modello e controlli cybersecurity.",
+      "Valida l'errore di rettifica rispetto alla ripetibilità intra-operatore (≤3,6 mm sul 95% dei vertici)."
+    ]
+  },
+  3: {
+    badge: "Mesi 14+ &bull; Scala SaaS Commerciale",
+    title: "Fase 3: SaaS Esterno e Validazione Multicentrica",
+    summary: "Prima di concedere in licenza il software cloud standalone a cliniche terze, completa la documentazione tecnica MDR Regola 11 (Classe IIa) ed EU AI Act Alto Rischio.",
+    bullets: [
+      "Esegui uno studio prospettico di non inferiorità rispetto al CAD/CAM convenzionale su SCS, ore d'uso e numero di invasi di prova.",
+      "Imponi gate obbligatori di supervisione umana e monitoraggio bias ai sensi degli Artt. 8–15 EU AI Act.",
+      "Lancia abbonamenti SaaS per episodio di cura (dalla prima scansione all'invaso definitivo) invece di tariffe per singolo STL."
+    ]
+  }
+};
+
+const datasetsCatalogIt = [
+  {
+    category: "open",
+    badge: "Python Open-Source + Mesh",
+    badgeColor: "bg-teal-50 text-teal-800 border-teal-200",
+    title: "AmpScan (Università di Southampton)",
+    format: "API Python + Mesh .STL Campione di Monconi",
+    access: "Immediato / Gratuito (GitHub &amp; PyPI)",
+    useCase: "Creato specificamente per l'analisi di invasi protesici. Include scansioni STL reali di monconi, registrazione di base, allineamento ICP e mappe di deviazione superficiale per costruire subito il Livello 2."
+  },
+  {
+    category: "open",
+    badge: "Repository 3D Pubblici",
+    badgeColor: "bg-teal-50 text-teal-800 border-teal-200",
+    title: "NIH 3D Print Exchange &amp; Thingiverse Prosthetics",
+    format: "Modelli .STL / .OBJ di Invasi e Arti Non Appaiati",
+    access: "Immediato / Download Gratuito",
+    useCase: "Contiene decine di invasi e modelli transtibiali/transfemorali open-source (e-NABLE, Limbitless, universitari). Ideale per testare la riparazione mesh del Livello 1 e l'estrusione parete del Livello 5."
+  },
+  {
+    category: "open",
+    badge: "Benchmark Forma Umana 3D",
+    badgeColor: "bg-teal-50 text-teal-800 border-teal-200",
+    title: "Mesh Anatomiche FAUST / TOSCA / ShapeNet",
+    format: "Mesh 3D Non Rigide a Tenuta Stagna",
+    access: "Immediato / Uso Accademico e Dev",
+    useCase: "Benchmark standard di computer vision per corrispondenza mesh non rigida. Utile per validare morphing RBF + ICP e matematica PCA SSM prima dell'arrivo delle scansioni cliniche."
+  },
+  {
+    category: "synthetic",
+    badge: "Ground Truth Programmatica",
+    badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
+    title: "Generatore Sintetico di Deformazioni UP/RP",
+    format: "Python (trimesh + scipy RBF) -> 500+ Coppie",
+    access: "Pronto in 2 Giorni",
+    useCase: "Applica a scansioni di monconi reali (da AmpScan o scanner di test) deformazioni cliniche parametriche (barra PT, scarico perone, allungamento distale, scala calza) generando infinite coppie UP/RP."
+  },
+  {
+    category: "clinical",
+    badge: "Partner Accademico / Istituzionale",
+    badgeColor: "bg-stone-100 text-stone-800 border-stone-300",
+    title: "Coorti Politecnico di Milano / INAIL e Southampton",
+    format: "Dataset Appaiati UP/RP + Metadati Clinici",
+    access: "Accordo di Ricerca / DUA",
+    useCase: "Dataset di riferimento alla base di SocketFactory (PoliMi/INAIL, Italia) e dei trial NHS Evidence-Generated Socket (163 record CASD), accessibili tramite collaborazione universitaria o spin-off."
+  },
+  {
+    category: "clinical",
+    badge: "Percorso Commerciale più Rapido",
+    badgeColor: "bg-stone-100 text-stone-800 border-stone-300",
+    title: "Archivi CAD Legacy di Officine Ortopediche Locali",
+    format: "File .STL / .aop esportati (Rodin4D, Vorum, OMEGA)",
+    access: "Accordo Pilota B2B (Anonimizzati GDPR)",
+    useCase: "Le officine ortopediche esistenti custodiscono già centinaia di coppie tra scansioni grezze (UP) e invasi scolpiti finali (RP). Esportarne 15–30 anonimizzate fornisce veri dati clinici di produzione."
+  }
+];
+
+function setExplorerLang(lang) {
+  currentLang = lang === 'it' ? 'it' : 'en';
+  try { localStorage.setItem('aip_lang', currentLang); } catch (_) {}
+  document.documentElement.lang = currentLang;
+  document.title = currentLang === 'it'
+    ? 'Piattaforma IA Invaso Protesico — Architettura Interattiva'
+    : 'AI-Assisted Prosthetic Socket Design Platform — Interactive Architecture';
+
+  const enBtn = document.getElementById('exp-lang-en');
+  const itBtn = document.getElementById('exp-lang-it');
+  if (enBtn && itBtn) {
+    enBtn.className = currentLang === 'en'
+      ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-700 text-white transition'
+      : 'px-2.5 py-1 rounded-full text-[11px] font-bold text-stone-600 hover:text-stone-900 transition';
+    itBtn.className = currentLang === 'it'
+      ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-700 text-white transition'
+      : 'px-2.5 py-1 rounded-full text-[11px] font-bold text-stone-600 hover:text-stone-900 transition';
+  }
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (!el.dataset.enHtml) {
+      el.dataset.enHtml = el.innerHTML;
+    }
+    if (currentLang === 'it' && staticItText[key]) {
+      el.innerHTML = staticItText[key];
+    } else if (el.dataset.enHtml) {
+      el.innerHTML = el.dataset.enHtml;
+    }
+  });
+
+  selectAnatomyLevel(currentAnatomyLevel);
+  selectLayer(currentLayerIdx);
+  updateDataBudget(currentBudgetIdx);
+  evaluateGuardrails();
+  selectPhase(currentPhaseNum);
+  filterDatasets(currentDsFilter);
+  updateChartsLanguage();
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth' });
+    document.querySelectorAll('.nav-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.nav === id);
+    });
+  }
+}
+
+function selectAnatomyLevel(level) {
+  currentAnatomyLevel = level;
+  const btnTt = document.getElementById('btn-tt');
+  const btnTf = document.getElementById('btn-tf');
+  if (level === 'tt') {
+    btnTt.className = "px-4 py-1.5 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm transition";
+    btnTf.className = "px-4 py-1.5 rounded-md text-xs font-semibold text-stone-600 hover:text-stone-900 transition";
+  } else {
+    btnTf.className = "px-4 py-1.5 rounded-md text-xs font-semibold bg-white text-teal-800 shadow-sm transition";
+    btnTt.className = "px-4 py-1.5 rounded-md text-xs font-semibold text-stone-600 hover:text-stone-900 transition";
+  }
+
+  const cards = (currentLang === 'it' ? anatomyDataIt : anatomyData)[level];
+  const container = document.getElementById('anatomy-detail');
+  container.innerHTML = cards.map(c => `
+    <div class="rounded-xl bg-[#faf8f5] border border-stone-200/90 p-4">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <h4 class="font-bold text-stone-900 text-xs sm:text-sm">${c.title}</h4>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-teal-100/70 text-teal-900">${c.badge}</span>
+      </div>
+      <ul class="space-y-1.5 text-xs text-stone-600">
+        ${c.items.map(item => `<li class="flex items-start gap-1.5"><span class="text-teal-700 font-bold">&bull;</span><span>${item}</span></li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+}
+
+function selectLayer(index) {
+  currentLayerIdx = index;
+  document.querySelectorAll('.layer-node').forEach(node => {
+    node.classList.toggle('active', parseInt(node.dataset.layer) === index);
+  });
+  const layer = (currentLang === 'it' ? layersDataIt : layersData)[index];
+  const isIt = currentLang === 'it';
+  const card = document.getElementById('layer-detail-card');
+  card.innerHTML = `
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-4 border-b border-stone-200">
+      <div>
+        <span class="text-xs font-bold text-teal-700 uppercase tracking-wider">${isIt ? 'Livello Servizio' : 'Service Layer'} ${layer.num}</span>
+        <h3 class="text-xl font-bold text-stone-900 mt-0.5">${layer.title}</h3>
+      </div>
+      <span class="text-xs font-medium text-stone-500 bg-stone-100 px-3 py-1 rounded-full self-start md:self-center">${layer.tagline}</span>
+    </div>
+    <p class="text-sm text-stone-600 mt-4 leading-relaxed">${layer.responsibilities}</p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+      <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200">
+        <div class="text-[11px] font-bold text-stone-500 uppercase">${isIt ? 'Input Principali' : 'Primary Inputs'}</div>
+        <div class="text-xs text-stone-800 mt-1.5 leading-relaxed">${layer.inputs}</div>
+      </div>
+      <div class="p-4 rounded-xl bg-teal-50/50 border border-teal-200/70">
+        <div class="text-[11px] font-bold text-teal-800 uppercase">${isIt ? 'Algoritmi Chiave &amp; Standard' : 'Key Algorithms &amp; Standards'}</div>
+        <div class="text-xs text-stone-800 mt-1.5 leading-relaxed">${layer.algorithms}</div>
+      </div>
+      <div class="p-4 rounded-xl bg-[#faf8f5] border border-stone-200">
+        <div class="text-[11px] font-bold text-stone-500 uppercase">${isIt ? 'Output del Servizio' : 'Service Outputs'}</div>
+        <div class="text-xs text-stone-800 mt-1.5 leading-relaxed">${layer.outputs}</div>
+      </div>
+    </div>
+  `;
+}
+
+function updateDataBudget(idx) {
+  currentBudgetIdx = idx;
+  const item = (currentLang === 'it' ? dataBudgetsIt : dataBudgets)[idx];
+  const isIt = currentLang === 'it';
+  document.getElementById('dataset-count-label').textContent = item.label;
+  const box = document.getElementById('ai-recommendation-box');
+  box.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="px-2.5 py-1 rounded-md bg-teal-700 text-white text-xs font-bold">${item.tier}</span>
+    </div>
+    <h4 class="font-bold text-stone-900 text-base">${item.title}</h4>
+    <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">${item.desc}</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-200/80 text-xs">
+      <div>
+        <span class="font-bold text-teal-800 block">${isIt ? 'Vantaggio Clinico e Ingegneristico:' : 'Clinical &amp; Engineering Advantage:'}</span>
+        <span class="text-stone-600">${item.pros}</span>
+      </div>
+      <div>
+        <span class="font-bold text-amber-800 block">${isIt ? 'Vincolo / Rischio Principale:' : 'Primary Constraint / Risk:'}</span>
+        <span class="text-stone-600">${item.risk}</span>
+      </div>
+    </div>
+  `;
+}
+
+function evaluateGuardrails() {
+  const mat = document.getElementById('mat-select').value;
+  const wall = parseFloat(document.getElementById('wall-slider').value);
+  document.getElementById('wall-val').textContent = wall.toFixed(1);
+
+  const hasDistal = document.getElementById('chk-distal').checked;
+  const hasStops = document.getElementById('chk-stops').checked;
+  const hasSignoff = document.getElementById('chk-signoff').checked;
+  const isIt = currentLang === 'it';
+
+  let minWall = 6.0;
+  let matNote = isIt
+    ? "HP MJF PA12 richiede spessore uniforme ≥6,0 mm (validato con 4 cave distali a T)."
+    : "HP MJF PA12 requires ≥6.0 mm uniform wall thickness (validated with 4 distal T-slots).";
+  if (mat === 'fdm_pla') {
+    minWall = 7.0;
+    matNote = isIt
+      ? "I test ISO 10328 in letteratura su FDM PLA richiedono parete ≥7,0 mm al 40% infill e layer 0,4 mm."
+      : "Peer-reviewed ISO 10328 testing of FDM PLA requires ≥7.0 mm wall at 40% infill and 0.4 mm layer height.";
+  } else if (mat === 'cf_reinforced') {
+    minWall = 5.0;
+    matNote = isIt
+      ? "Il rinforzo continuo in fibra di carbonio (VA-MADE / CUBEInC) raggiunge classe ISO 10328 P6 (>125 kg) e 3M cicli."
+      : "Continuous carbon-fiber layer reinforcement (VA-MADE / CUBEInC) achieves ISO 10328 P6 (>125 kg) & 3M fatigue cycles.";
+  } else if (mat === 'cnc_carve') {
+    minWall = 3.0;
+    matNote = isIt
+      ? "La fresatura CNC del modello positivo si abbina a laminazione tradizionale in carbonio o termoformatura."
+      : "CNC positive foam carving relies on traditional carbon-fiber lamination or thermoplastic vacuum forming.";
+  }
+
+  const issues = [];
+  if (mat !== 'cnc_carve' && wall < minWall) {
+    issues.push(isIt
+      ? `Lo spessore parete (${wall.toFixed(1)} mm) è inferiore al minimo strutturale di ${minWall.toFixed(1)} mm per questo materiale.`
+      : `Wall thickness (${wall.toFixed(1)} mm) is below the ${minWall.toFixed(1)} mm structural minimum for this print material.`);
+  }
+  if (mat !== 'cnc_carve' && !hasDistal) {
+    issues.push(isIt
+      ? "Manca la boccola piramidale distale raccordata / canali di rinforzo nei picchi di flessione."
+      : "Missing filleted distal pyramid boss / reinforcement channels where bending moments peak.");
+  }
+  if (!hasStops) {
+    issues.push(isIt
+      ? "I pannelli regolabili sono privi di finecorsa geometrici rigidi min/max contro eccessivo serraggio."
+      : "Adjustable socket panels lack hard geometric min/max travel stops against over-tightening.");
+  }
+  if (!hasSignoff) {
+    issues.push(isIt
+      ? "Checklist di firma obbligatoria del Tecnico Ortopedico (reperi, trimline, classe peso) incompleta."
+      : "Mandatory licensed clinician sign-off checklist (landmarks, trimlines, weight class) is incomplete.");
+  }
+
+  const container = document.getElementById('guardrail-status-container');
+  if (issues.length === 0) {
+    container.innerHTML = `
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-teal-700 text-white font-bold text-base">&#10003;</span>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-teal-800">${isIt ? 'Stato Compilatore CAM: Export Sbloccato' : 'CAM Compiler Status: Export Unlocked'}</div>
+          <div class="text-base font-bold text-stone-900">${isIt ? 'Tutti i Guardrail Strutturali e Clinici Soddisfatti' : 'All Structural &amp; Clinical Guardrails Satisfied'}</div>
+        </div>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">${matNote} ${isIt ? 'Esportazione STL/3MF a tenuta stagna e generazione fascicolo Allegato XIII autorizzate.' : 'Watertight STL/3MF export and Annex XIII production dossier generation are authorized.'}</p>
+    `;
+  } else {
+    container.innerHTML = `
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-600 text-white font-bold text-base">!</span>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-800">${isIt ? `Stato Compilatore CAM: Export Bloccato (${issues.length} ${issues.length > 1 ? 'Avvisi' : 'Avviso'})` : `CAM Compiler Status: Export Blocked (${issues.length} Guardrail Alert${issues.length > 1 ? 's' : ''})`}</div>
+          <div class="text-base font-bold text-stone-900">${isIt ? 'Fabbricazione Definitiva Impedita' : 'Definitive Fabrication Prevented'}</div>
+        </div>
+      </div>
+      <ul class="space-y-1.5 text-xs text-amber-950 bg-amber-50/90 border border-amber-200 rounded-lg p-3.5">
+        ${issues.map(i => `<li class="flex items-start gap-2"><span class="font-bold text-amber-700">&times;</span><span>${i}</span></li>`).join('')}
+      </ul>
+      <p class="text-[11px] text-stone-500">${matNote}</p>
+    `;
+  }
+}
+
+function selectPhase(phaseNum) {
+  currentPhaseNum = phaseNum;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const active = parseInt(btn.dataset.phase) === phaseNum;
+    btn.classList.toggle('active', active);
+    btn.classList.toggle('text-stone-500', !active);
+  });
+  const p = (currentLang === 'it' ? phasesDataIt : phasesData)[phaseNum];
+  document.getElementById('phase-content').innerHTML = `
+    <div class="text-xs font-bold text-teal-700">${p.badge}</div>
+    <h4 class="text-base font-bold text-stone-900">${p.title}</h4>
+    <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">${p.summary}</p>
+    <ul class="space-y-2 pt-2 text-xs text-stone-700">
+      ${p.bullets.map(b => `<li class="flex items-start gap-2"><span class="text-teal-700 font-bold">&#10003;</span><span>${b}</span></li>`).join('')}
+    </ul>
+  `;
+}
+
+function filterDatasets(filter) {
+  currentDsFilter = filter;
+  document.querySelectorAll('.ds-filter').forEach(btn => {
+    const isActive = btn.dataset.ds === filter;
+    btn.classList.toggle('active', isActive);
+    if (!isActive) {
+      btn.classList.add('bg-white', 'text-stone-700');
+    } else {
+      btn.classList.remove('bg-white', 'text-stone-700');
+    }
+  });
+
+  const cat = currentLang === 'it' ? datasetsCatalogIt : datasetsCatalog;
+  const filtered = filter === 'all' ? cat : cat.filter(d => d.category === filter);
+  const grid = document.getElementById('dataset-grid');
+  grid.innerHTML = filtered.map(d => `
+    <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm flex flex-col justify-between gap-3">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${d.badgeColor}">${d.badge}</span>
+          <span class="text-[11px] font-medium text-stone-500">${d.access}</span>
+        </div>
+        <h4 class="font-bold text-stone-900 text-sm">${d.title}</h4>
+        <div class="text-[11px] font-mono bg-stone-50 border border-stone-200/80 rounded px-2.5 py-1 text-stone-700">${d.format}</div>
+        <p class="text-xs text-stone-600 leading-relaxed">${d.useCase}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function wrapLabel(str, maxLen = 16) {
+  if (str.length <= maxLen) return str;
+  const words = str.split(' ');
+  const lines = [];
+  let current = '';
+  words.forEach(w => {
+    if ((current + ' ' + w).trim().length <= maxLen) {
+      current = (current + ' ' + w).trim();
+    } else {
+      if (current) lines.push(current);
+      current = w;
+    }
+  });
+  if (current) lines.push(current);
+  return lines;
+}
+
+function updateChartsLanguage() {
+  const isIt = currentLang === 'it';
+  if (chartInstances.clinical) {
+    chartInstances.clinical.data.labels = isIt
+      ? [wrapLabel('Invaso Prova NHS EG (Base IA)'), wrapLabel('CAD/CAM Definitivo Clinico NHS'), wrapLabel('Coorte Campo Sierra Leone (10 Sett.)')]
+      : [wrapLabel('NHS EG Check Socket (AI Baseline)'), wrapLabel('NHS Definitive Clinician CAD/CAM'), wrapLabel('Sierra Leone AI Field Cohort (10-Wk)')];
+    chartInstances.clinical.data.datasets[0].label = isIt ? 'Socket Comfort Score Mediano (0–10)' : 'Median Socket Comfort Score (0–10)';
+    chartInstances.clinical.data.datasets[1].label = isIt ? 'Tempo Utilizzo Quotidiano Mediano (Ore/g)' : 'Median Daily Wear Time (Hours/Day)';
+    chartInstances.clinical.update();
+  }
+  if (chartInstances.pressure) {
+    chartInstances.pressure.data.labels = isIt
+      ? [wrapLabel('Cammino Piano (Media Min)'), wrapLabel('Cammino Piano (Media Max)'), wrapLabel('Salita Rampa/Scale (Picco Medio)')]
+      : [wrapLabel('Horizontal Walking (Min Mean)'), wrapLabel('Horizontal Walking (Max Mean)'), wrapLabel('Ramp / Stair Ascent (Peak Mean)')];
+    chartInstances.pressure.data.datasets[0].label = isIt ? 'Pressione Misurata d\'Interfaccia (kPa)' : 'Measured Interface Pressure (kPa)';
+    chartInstances.pressure.options.scales.y.title.text = isIt ? 'Pressione (kPa)' : 'Pressure (kPa)';
+    chartInstances.pressure.update();
+  }
+  if (chartInstances.aiTier) {
+    chartInstances.aiTier.data.labels = isIt
+      ? [wrapLabel('Regole Logica Proposizionale'), wrapLabel('PCA + ADM (9–15 Coppie)'), wrapLabel('SSM Bayesiano (150+ Coppie)'), wrapLabel('Deep 3D GNN / PointNet++')]
+      : [wrapLabel('Propositional Logic Rules'), wrapLabel('PCA + ADM (9–15 Pairs)'), wrapLabel('Bayesian SSM (150+ Pairs)'), wrapLabel('Deep 3D GNN / PointNet++')];
+    chartInstances.aiTier.data.datasets[0].label = isIt ? 'Modificabilità per Zone Cliniche (1–10)' : 'Clinician Zone Editability (1–10)';
+    chartInstances.aiTier.data.datasets[1].label = isIt ? 'Fabbisogno Dati (1–10)' : 'Data Hunger Score (1–10)';
+    chartInstances.aiTier.update();
+  }
+  if (chartInstances.market) {
+    chartInstances.market.data.labels = isIt ? ['Base 2026', 'Previsione 2036 (8,8% CAGR)'] : ['2026 Baseline', '2036 Forecast (8.8% CAGR)'];
+    chartInstances.market.data.datasets[0].label = isIt ? 'CAD/CAM Invasi Protesici ($M)' : 'Prosthetic Socket CAD/CAM ($M)';
+    chartInstances.market.data.datasets[1].label = isIt ? 'Altro CAD/CAM Ortopedico ($M)' : 'Other Orthotic CAD/CAM ($M)';
+    chartInstances.market.options.scales.y.title.text = isIt ? 'Milioni USD ($M)' : 'USD Millions ($M)';
+    chartInstances.market.update();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  chartInstances.clinical = new Chart(document.getElementById('clinicalChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: [
+        wrapLabel('NHS EG Check Socket (AI Baseline)'),
+        wrapLabel('NHS Definitive Clinician CAD/CAM'),
+        wrapLabel('Sierra Leone AI Field Cohort (10-Wk)')
+      ],
+      datasets: [
+        {
+          label: 'Median Socket Comfort Score (0–10)',
+          data: [8.6, 8.8, null],
+          backgroundColor: '#0f766e',
+          borderRadius: 6
+        },
+        {
+          label: 'Median Daily Wear Time (Hours/Day)',
+          data: [null, null, 9.3],
+          backgroundColor: '#d97706',
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            afterLabel: function(ctx) {
+              if (ctx.dataIndex === 0) return '95% CI: 8.0–9.0 (Narrower variance)';
+              if (ctx.dataIndex === 1) return '95% CI: 7.5–9.5 (P = 0.43 noninferior)';
+              return 'Range: 1.6–11.4 hrs/day; 3,978 steps/day';
+            }
+          }
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 12, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  chartInstances.pressure = new Chart(document.getElementById('pressureChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: [
+        wrapLabel('Horizontal Walking (Min Mean)'),
+        wrapLabel('Horizontal Walking (Max Mean)'),
+        wrapLabel('Ramp / Stair Ascent (Peak Mean)')
+      ],
+      datasets: [
+        {
+          label: 'Measured Interface Pressure (kPa)',
+          data: [45.3, 106.7, 113.8],
+          backgroundColor: ['#94a3b8', '#0f766e', '#d97706'],
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            afterLabel: function(ctx) {
+              if (ctx.dataIndex === 0) return 'Looser fit / lower pressure can indicate relative motion';
+              return 'Stable Ischial Containment exhibits higher mediolateral pressure';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 130,
+          title: { display: true, text: 'Pressure (kPa)', font: { size: 11 } },
+          grid: { color: '#f1f5f9' }
+        },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  chartInstances.aiTier = new Chart(document.getElementById('aiTierChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: [
+        wrapLabel('Propositional Logic Rules'),
+        wrapLabel('PCA + ADM (9–15 Pairs)'),
+        wrapLabel('Bayesian SSM (150+ Pairs)'),
+        wrapLabel('Deep 3D GNN / PointNet++')
+      ],
+      datasets: [
+        {
+          label: 'Clinician Zone Editability (1–10)',
+          data: [10, 9, 9, 3],
+          backgroundColor: '#0f766e',
+          borderRadius: 5
+        },
+        {
+          label: 'Data Hunger Score (1–10)',
+          data: [1, 2, 5, 10],
+          backgroundColor: '#cbd5e1',
+          borderRadius: 5
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 11, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  chartInstances.market = new Chart(document.getElementById('marketChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['2026 Baseline', '2036 Forecast (8.8% CAGR)'],
+      datasets: [
+        {
+          label: 'Prosthetic Socket CAD/CAM ($M)',
+          data: [27, 66],
+          backgroundColor: '#0f766e',
+          borderRadius: 6
+        },
+        {
+          label: 'Other Orthotic CAD/CAM ($M)',
+          data: [76, 174],
+          backgroundColor: '#cbd5e1',
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          title: { display: true, text: 'USD Millions ($M)', font: { size: 11 } },
+          grid: { color: '#f1f5f9' }
+        }
+      }
+    }
+  });
+
+  let savedLang = 'en';
+  try { if (localStorage.getItem('aip_lang') === 'it') savedLang = 'it'; } catch (_) {}
+  setExplorerLang(savedLang);
+});
+</script>
+</body>
+</html>
