@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-import base64
-import os
-import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.auth import ensure_env_admin_user, get_current_user
 from app.config import CORS_ALLOWED_ORIGINS
 from app.database import get_session_factory, init_db
-from app.routers import ai_engine, cad_studio, cam_compiler, cases, outcomes, registration
+from app.routers import ai_engine, auth, cad_studio, cam_compiler, cases, outcomes, registration
 from app.services import cleanup_orphan_mesh_files, seed_initial_clinic_cases
 
 
@@ -25,6 +23,7 @@ async def lifespan(_app: FastAPI):
     SessionLocal = get_session_factory()
     with SessionLocal() as db:
         seed_initial_clinic_cases(db)
+        ensure_env_admin_user(db)
         cleanup_orphan_mesh_files(db)
     yield
 
@@ -45,37 +44,15 @@ SECURITY_HEADERS = {
 
 
 @app.middleware("http")
-async def optional_basic_auth_guard(request: Request, call_next):
-    """Enable HTTP Basic Auth when AIP_BASIC_AUTH_USER & AIP_BASIC_AUTH_PASSWORD are configured."""
-    req_user = os.environ.get("AIP_BASIC_AUTH_USER", "").strip()
-    req_pass = os.environ.get("AIP_BASIC_AUTH_PASSWORD", "").strip()
-    if req_user and req_pass and request.url.path != "/api/health" and request.method != "OPTIONS":
-        auth = request.headers.get("authorization", "")
-        authorized = False
-        if auth.lower().startswith("basic "):
-            try:
-                decoded = base64.b64decode(auth.split(" ", 1)[1]).decode("utf-8", errors="replace")
-                u, p = decoded.split(":", 1)
-                authorized = secrets.compare_digest(u, req_user) and secrets.compare_digest(p, req_pass)
-            except Exception:
-                authorized = False
-        if not authorized:
-            return Response(
-                content="Authentication required",
-                status_code=401,
-                headers={
-                    "WWW-Authenticate": 'Basic realm="AiP Clinical Studio"',
-                    "Cache-Control": "no-store",
-                    **SECURITY_HEADERS,
-                },
-            )
+async def apply_security_headers(request: Request, call_next):
+    """Attach HTTP security headers across all API and static responses."""
     response = await call_next(request)
     for hdr, val in SECURITY_HEADERS.items():
         response.headers.setdefault(hdr, val)
     return response
 
 
-# Register CORSMiddleware AFTER optional_basic_auth_guard so CORS is outermost and attaches headers to 401 responses too
+# Register CORSMiddleware AFTER custom HTTP middleware so CORS wraps outermost (attaching headers to 401/403 too)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ALLOWED_ORIGINS,
@@ -84,12 +61,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(cases.router)
-app.include_router(registration.router)
-app.include_router(ai_engine.router)
-app.include_router(cad_studio.router)
-app.include_router(cam_compiler.router)
-app.include_router(outcomes.router)
+app.include_router(auth.router)
+
+_protected = [Depends(get_current_user)]
+app.include_router(cases.router, dependencies=_protected)
+app.include_router(registration.router, dependencies=_protected)
+app.include_router(ai_engine.router, dependencies=_protected)
+app.include_router(cad_studio.router, dependencies=_protected)
+app.include_router(cam_compiler.router, dependencies=_protected)
+app.include_router(outcomes.router, dependencies=_protected)
 
 
 @app.get("/api/health")

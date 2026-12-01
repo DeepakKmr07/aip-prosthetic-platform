@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.config import CANONICAL_N_THETA, CANONICAL_N_Z
 from app.database import get_db
 from app.geometry.mesh_io import load_mesh, save_mesh
@@ -18,7 +19,7 @@ from app.geometry.rectification import (
     evaluate_trimline_heights,
     unalign_vertices,
 )
-from app.models import RectificationRevision
+from app.models import ClinicianUser, RectificationRevision
 from app.schemas import CadUpdateRequest, RectificationRevisionOut
 from app.services import (
     get_case_or_404,
@@ -59,6 +60,7 @@ async def update_current_cad_revision(
     case_id: int,
     payload: CadUpdateRequest,
     db: Session = Depends(get_db),
+    current_user: ClinicianUser = Depends(get_current_user),
 ):
     """Apply clinician zone sliders, alignment angles, trimlines, and 3D brush strokes; log delta vs AI."""
     case = get_case_or_404(db, case_id)
@@ -105,7 +107,9 @@ async def update_current_cad_revision(
 
     if payload.approve:
         rev.is_approved = True
-        rev.approved_by = payload.approved_by or case.prescribing_clinician
+        signer_id = current_user.signing_id or current_user.email or ""
+        signer_label = f"{current_user.full_name} ({signer_id})" if signer_id else current_user.full_name
+        rev.approved_by = payload.approved_by or signer_label or case.prescribing_clinician
         case.status = "cad_approved"
 
     db.commit()

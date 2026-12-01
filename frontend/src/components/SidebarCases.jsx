@@ -11,7 +11,7 @@ const STATUS_BADGE = {
   cam_ready: 'bg-emerald-100 text-emerald-900',
 };
 
-export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCreateCase, onDeleteCase }) {
+export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCreateCase, onDeleteCase, currentUser, onRequireAuth }) {
   const { t } = useI18n();
   const [showModal, setShowModal] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -30,11 +30,24 @@ export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCrea
     suspension_type: 'suction',
     soft_tissue_profile: 'moderate',
     scanner_profile: 'Shining 3D EinScan',
-    prescribing_clinician: 'Dr. M. Rossi',
-    tecnico_ortopedico_id: 'TO-IT-04819',
+    prescribing_clinician: currentUser?.full_name || 'Dr. M. Rossi',
+    tecnico_ortopedico_id: currentUser?.signing_id || 'TO-IT-04819',
     notes: '',
   });
   const [submitting, setSubmitting] = useState(false);
+
+  const openNewCaseModal = () => {
+    if (!currentUser && onRequireAuth) {
+      onRequireAuth();
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      prescribing_clinician: currentUser?.full_name || prev.prescribing_clinician,
+      tecnico_ortopedico_id: currentUser?.signing_id || prev.tecnico_ortopedico_id,
+    }));
+    setShowModal(true);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -61,7 +74,7 @@ export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCrea
           <p className="text-[11px] text-stone-400">{t('gdprRegistry')}</p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={openNewCaseModal}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition"
         >
           <Plus className="w-3.5 h-3.5" /> {t('newBtn')}

@@ -1,6 +1,16 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Database, ExternalLink, Globe, Server, ShieldAlert, X } from 'lucide-react';
-import { api, clearApiCredentials, getApiBaseUrl, getApiBasicToken, setApiBaseUrl, setApiCredentials } from './api/client';
+import { Database, ExternalLink, Globe, LogIn, LogOut, Server, ShieldAlert, UserCheck, X } from 'lucide-react';
+import {
+  api,
+  clearApiCredentials,
+  clearSessionToken,
+  getApiBaseUrl,
+  getApiBasicToken,
+  setApiBaseUrl,
+  setApiCredentials,
+  setSessionToken,
+} from './api/client';
+import AuthModal from './components/AuthModal';
 import Layer1Intake from './components/Layer1Intake';
 import Layer2Landmarks from './components/Layer2Landmarks';
 import Layer3AiCopilot from './components/Layer3AiCopilot';
@@ -43,7 +53,9 @@ export default function App() {
   const [brushRadius, setBrushRadius] = useState(22);
   const [brushDisplacement, setBrushDisplacement] = useState(-1.5);
 
-  // Data/AI Lab & status
+  // Data/AI Lab, Auth & status
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [datasetsSummary, setDatasetsSummary] = useState(null);
   const [localSlicers, setLocalSlicers] = useState(null);
   const [showDataLab, setShowDataLab] = useState(false);
@@ -62,43 +74,101 @@ export default function App() {
     setTimeout(() => setToast(null), 4500);
   };
 
+  const loadClinicalData = useCallback(async () => {
+    const [sp, list, ds, sl] = await Promise.all([
+      api.getSpecs(lang),
+      api.listCases(),
+      api.getDatasetsSummary(),
+      api.getLocalSlicers().catch(() => null),
+    ]);
+    setSpecs(sp);
+    setCases(list);
+    setDatasetsSummary(ds);
+    setLocalSlicers(sl);
+    setActiveCaseId((prev) => (prev || (list.length > 0 ? list[0].id : null)));
+  }, [lang]);
+
   const loadBootstrap = useCallback(async () => {
     try {
-      const [sp, list, ds, sl] = await Promise.all([
-        api.getSpecs(lang),
-        api.listCases(),
-        api.getDatasetsSummary(),
-        api.getLocalSlicers().catch(() => null),
-      ]);
-      setSpecs(sp);
-      setCases(list);
-      setDatasetsSummary(ds);
-      setLocalSlicers(sl);
+      await api.authStatus();
       setBackendOnline(true);
+    } catch (err) {
+      setBackendOnline(false);
       setAuthRequired(false);
-      setActiveCaseId((prev) => (prev || (list.length > 0 ? list[0].id : null)));
+      setCurrentUser(null);
+      throw err;
+    }
+
+    try {
+      const me = await api.getMe();
+      setCurrentUser(me);
+      setAuthRequired(false);
+      await loadClinicalData();
     } catch (err) {
       if (err.status === 401) {
-        setBackendOnline(true);
+        clearSessionToken();
+        setCurrentUser(null);
         setAuthRequired(true);
-      } else {
-        setBackendOnline(false);
-        setAuthRequired(false);
+        setCases([]);
+        setActiveCaseId(null);
+        setActiveCase(null);
+        setPrimaryMeshPayload(null);
+        setGhostMeshPayload(null);
       }
       throw err;
     }
-  }, [lang]);
+  }, [loadClinicalData]);
 
   useEffect(() => {
     loadBootstrap().catch((err) => {
       if (err.status === 401) {
-        setShowServerModal(true);
-        notify(t('serverAuthRequired'), true);
+        setShowAuthModal(true);
       } else if (!(err.status === 404 && !getApiBaseUrl())) {
         notify(err.message, true);
       }
     });
   }, []);
+
+  const handleClinicianLogin = async (identifier, password, remember) => {
+    const res = await api.loginClinician(identifier, password);
+    setSessionToken(res.access_token, remember);
+    setCurrentUser(res.user);
+    setAuthRequired(false);
+    setBackendOnline(true);
+    await loadClinicalData();
+    return res;
+  };
+
+  const handleClinicianRegister = async (payload, remember) => {
+    const res = await api.registerClinician(payload);
+    setSessionToken(res.access_token, remember);
+    setCurrentUser(res.user);
+    setAuthRequired(false);
+    setBackendOnline(true);
+    await loadClinicalData();
+    return res;
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logoutClinician();
+    } catch {
+      // clear locally regardless
+    }
+    clearSessionToken();
+    clearApiCredentials();
+    setCurrentUser(null);
+    setAuthRequired(true);
+    setShowDataLab(false);
+    setCases([]);
+    setActiveCaseId(null);
+    setActiveCase(null);
+    setPrimaryMeshPayload(null);
+    setGhostMeshPayload(null);
+    setDatasetsSummary(null);
+    setShowAuthModal(true);
+    notify(t('authSignedOutToast'));
+  };
 
   const handleSaveBackendUrl = async (overrideUrl) => {
     const raw = overrideUrl !== undefined ? overrideUrl : serverUrlInput;
@@ -124,8 +194,8 @@ export default function App() {
       notify(t('serverOnline'));
     } catch (err) {
       if (err.status === 401) {
-        setShowServerModal(true);
-        notify(t('serverAuthRequired'), true);
+        setShowServerModal(false);
+        setShowAuthModal(true);
       } else {
         notify(err.message, true);
       }
@@ -134,10 +204,11 @@ export default function App() {
     }
   };
 
-  // Refresh localized specs when language changes
+  // Refresh localized specs when language changes while authenticated
   useEffect(() => {
+    if (!currentUser) return;
     api.getSpecs(lang).then(setSpecs).catch(() => {});
-  }, [lang]);
+  }, [lang, currentUser]);
 
   const refreshActiveCase = useCallback(async (id = activeCaseId) => {
     if (!id) return;
@@ -635,7 +706,36 @@ export default function App() {
               <ExternalLink className="w-3 h-3" />
             </a>
 
-            {backendOnline && !authRequired && (
+            {currentUser ? (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-semibold">
+                <UserCheck className="w-3.5 h-3.5 text-teal-700" />
+                <span className="max-w-[140px] truncate">{currentUser.full_name}</span>
+                {currentUser.signing_id && (
+                  <span className="font-mono text-[10px] px-1.5 py-0.2 bg-white border border-teal-200 rounded">
+                    {currentUser.signing_id}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title={t('authSignOut')}
+                  className="ml-0.5 p-0.5 rounded text-teal-700 hover:bg-teal-100"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : backendOnline ? (
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold transition"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{t('authBtnSignIn')}</span>
+              </button>
+            ) : null}
+
+            {backendOnline && currentUser && (
               <button
                 onClick={() => setShowDataLab(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition"
@@ -683,6 +783,8 @@ export default function App() {
         <SidebarCases
           cases={cases}
           activeCaseId={activeCaseId}
+          currentUser={currentUser}
+          onRequireAuth={() => setShowAuthModal(true)}
           onSelectCase={(id) => {
             setActiveCaseId(id);
             setToolMode('orbit');
@@ -723,7 +825,19 @@ export default function App() {
 
         {/* Right Layer Control Panel */}
         <aside className="w-full lg:w-[390px] shrink-0 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 overflow-y-auto lg:h-[calc(100vh-100px)]">
-          {!activeCase ? (
+          {!currentUser && backendOnline ? (
+            <div className="p-4 text-center space-y-3">
+              <p className="text-xs text-stone-600">{t('authLockedPrompt')}</p>
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{t('authBtnSignIn')}</span>
+              </button>
+            </div>
+          ) : !activeCase ? (
             <div className="text-xs text-stone-500 p-4 text-center">{t('selectCasePrompt')}</div>
           ) : (
             <>
@@ -811,7 +925,7 @@ export default function App() {
         </aside>
       </main>
 
-      {showDataLab && backendOnline && !authRequired && (
+      {showDataLab && backendOnline && currentUser && (
         <Suspense fallback={null}>
           <DataAiLabModal
             open={showDataLab}
@@ -941,6 +1055,22 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <AuthModal
+        open={showAuthModal}
+        allowDismiss={Boolean(currentUser) || !backendOnline}
+        onClose={() => setShowAuthModal(false)}
+        onLogin={handleClinicianLogin}
+        onRegister={handleClinicianRegister}
+        onLoginSuccess={(res) => {
+          setShowAuthModal(false);
+          notify(t('authWelcomeToast', { name: res.user.full_name }));
+        }}
+        onRegisterSuccess={(res) => {
+          setShowAuthModal(false);
+          notify(t('authWelcomeToast', { name: res.user.full_name }));
+        }}
+      />
 
       <footer className="border-t border-stone-200 bg-white/80 px-4 py-1.5 text-center text-[11px] text-stone-500">
         {t('copyrightNotice')}

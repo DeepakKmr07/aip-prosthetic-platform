@@ -41,6 +41,9 @@ class PatientCase(Base):
     tecnico_ortopedico_id: Mapped[str] = mapped_column(String(64), default="TO-IT-04819")
     notes: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="intake")
+    created_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("clinician_users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -202,3 +205,38 @@ class ModelArtifact(Base):
     artifact_path: Mapped[str] = mapped_column(String(512))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ClinicianUser(Base):
+    """Registered clinician account supporting Email ID and/or Doctor / Signing ID login."""
+
+    __tablename__ = "clinician_users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    full_name: Mapped[str] = mapped_column(String(128))
+    email: Mapped[str | None] = mapped_column(String(254), unique=True, nullable=True, index=True)
+    signing_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
+    role: Mapped[str] = mapped_column(String(32), default="clinician")  # physician | tecnico_ortopedico | clinician | admin
+    facility_name: Mapped[str] = mapped_column(String(128), default="")
+    password_salt: Mapped[str] = mapped_column(String(64))
+    password_hash: Mapped[str] = mapped_column(String(256))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    sessions: Mapped[list[UserSession]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class UserSession(Base):
+    """Revocable clinician login session tracked in SQLite alongside signed Bearer tokens."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("clinician_users.id", ondelete="CASCADE"), index=True)
+    token_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    user: Mapped[ClinicianUser] = relationship(back_populates="sessions")

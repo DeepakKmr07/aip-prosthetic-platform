@@ -41,6 +41,27 @@ def test_pickle_free_ssm_serialization_and_rejection():
         predict_with_ssm(art_path.with_suffix(".pkl"), sample_up, pairs[0]["metadata"])
 
 
+def _login_test_clinician(client: TestClient, suffix: str) -> dict[str, str]:
+    resp = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": f"Dr. Security {suffix}",
+            "signing_id": f"MD-SEC-{suffix}",
+            "role": "physician",
+            "password": "SecTestPassword#2026",
+        },
+    )
+    if resp.status_code == 409:
+        resp = client.post(
+            "/api/auth/login",
+            json={"identifier": f"MD-SEC-{suffix}", "password": "SecTestPassword#2026"},
+        )
+    assert resp.status_code in (200, 201)
+    token = resp.json()["access_token"]
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    return resp.json()["user"]
+
+
 def test_cors_hardening_and_upload_bounds(monkeypatch: pytest.MonkeyPatch):
     assert "*" not in CORS_ALLOWED_ORIGINS
     assert "http://127.0.0.1:8000" in CORS_ALLOWED_ORIGINS
@@ -50,6 +71,7 @@ def test_cors_hardening_and_upload_bounds(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("app.routers.cases.read_upload_bounded.__defaults__", (1024, 1024), raising=False)
 
     with TestClient(app) as client:
+        _login_test_clinician(client, "UPLOAD")
         # Allowed origin preflight succeeds; disallowed origin gets no Allow-Origin header
         ok_pre = client.options(
             "/api/cases",
@@ -76,6 +98,7 @@ def test_cors_hardening_and_upload_bounds(monkeypatch: pytest.MonkeyPatch):
 
 def test_gdpr_erasure_and_orphan_mesh_cleanup():
     with TestClient(app) as client:
+        _login_test_clinician(client, "GDPR")
         created = client.post(
             "/api/cases",
             json={"patient_ref": "GDPR-DEL-01", "amputation_level": "tt", "side": "L"},
@@ -170,6 +193,7 @@ def test_orientation_confidence_and_italian_annex_xiii_localization():
 
 def test_cam_slicer_middleware_and_printer_dispatch_bridge(monkeypatch: pytest.MonkeyPatch):
     with TestClient(app) as client:
+        _login_test_clinician(client, "CAM")
         compiled = client.post(
             "/api/cases/1/cam/compile",
             json={"material_id": "fdm_pla", "wall_thickness_mm": 7.5, "clinician_signoff": True},
@@ -407,3 +431,75 @@ def test_adversarial_ssrf_parser_bombs_path_containment_and_headers(monkeypatch:
         assert r.headers.get("x-content-type-options") == "nosniff"
         assert r.headers.get("x-frame-options") == "DENY"
         assert r.headers.get("referrer-policy") == "no-referrer"
+
+
+def test_clinician_account_registration_email_and_doctor_id_flow():
+    with TestClient(app) as client:
+        # 1. All clinical & dev endpoints fail closed unauthenticated
+        for protected in ("/api/cases", "/api/datasets/summary", "/api/cam/slicers"):
+            assert client.get(protected).status_code == 401
+
+        # 2. Cannot register without either email or signing_id
+        missing_id = client.post(
+            "/api/auth/register",
+            json={"full_name": "No Identifier", "password": "ValidPassword123!"},
+        )
+        assert missing_id.status_code == 422
+
+        # 3. Register with Email ID only -> access protected case creation -> logout revokes session
+        reg_email = client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Dr. Elena Conti",
+                "email": "Elena.Conti@OrthoLab.it",
+                "role": "physician",
+                "facility_name": "Milano Ortho",
+                "password": "ClinicPassword!99",
+            },
+        )
+        assert reg_email.status_code == 201
+        tok1 = reg_email.json()["access_token"]
+        assert reg_email.json()["user"]["email"] == "elena.conti@ortholab.it"
+        assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok1}"}).status_code == 200
+        assert client.post("/api/auth/logout", headers={"Authorization": f"Bearer {tok1}"}).status_code == 200
+        assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok1}"}).status_code == 401
+
+        # 4. Register with Doctor / Signing ID only -> login case-insensitively with Signing ID -> auto-attributes case
+        reg_doc = client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Dr. Marco Ferri",
+                "signing_id": "MD-IT-7781",
+                "role": "tecnico_ortopedico",
+                "facility_name": "Roma Prosthetics",
+                "password": "DoctorPassword!88",
+            },
+        )
+        assert reg_doc.status_code == 201
+        dup = client.post(
+            "/api/auth/register",
+            json={"full_name": "Dup", "signing_id": "md-it-7781", "password": "DoctorPassword!88"},
+        )
+        assert dup.status_code == 409
+
+        login_doc = client.post(
+            "/api/auth/login",
+            json={"identifier": "md-it-7781", "password": "DoctorPassword!88"},
+        )
+        assert login_doc.status_code == 200
+        tok2 = login_doc.json()["access_token"]
+        created = client.post(
+            "/api/cases",
+            headers={"Authorization": f"Bearer {tok2}"},
+            json={"patient_ref": "AUTH-PT-01", "amputation_level": "tt", "side": "L"},
+        )
+        assert created.status_code == 201
+        assert created.json()["prescribing_clinician"] == "Dr. Marco Ferri"
+        assert created.json()["tecnico_ortopedico_id"] == "MD-IT-7781"
+
+        # 5. Wrong password rejected cleanly
+        bad_login = client.post(
+            "/api/auth/login",
+            json={"identifier": "elena.conti@ortholab.it", "password": "WrongPassword!"},
+        )
+        assert bad_login.status_code == 401

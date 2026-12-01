@@ -42,12 +42,15 @@ def get_session_factory():
 def _ensure_sqlite_columns(engine) -> None:
     """Safely add newly introduced columns on existing SQLite installations."""
     migrations = {
+        "patient_cases": {
+            "created_by_user_id": "INTEGER",
+        },
         "cam_builds": {
             "gcode_path": "VARCHAR(512) DEFAULT ''",
             "slicer_profile_path": "VARCHAR(512) DEFAULT ''",
             "fab_bundle_path": "VARCHAR(512) DEFAULT ''",
             "dispatch_log_json": "TEXT DEFAULT '{}'",
-        }
+        },
     }
     with engine.begin() as conn:
         for table, cols in migrations.items():

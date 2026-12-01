@@ -13,8 +13,25 @@ from app.main import app
 
 def test_full_six_layer_clinical_workflow():
     with TestClient(app) as client:
-        # Health & specs
+        # Health & auth status stay accessible for login UI bootstrap
         assert client.get("/api/health").status_code == 200
+        assert client.get("/api/cases").status_code == 401
+
+        reg = client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Dr. E2E Clinician",
+                "email": "e2e-doctor@clinic.test",
+                "signing_id": "MD-E2E-101",
+                "role": "physician",
+                "facility_name": "Bologna Lab",
+                "password": "ClinicPassword#2026",
+            },
+        )
+        assert reg.status_code == 201
+        token = reg.json()["access_token"]
+        client.headers.update({"Authorization": f"Bearer {token}"})
+
         specs = client.get("/api/meta/specs").json()
         assert specs["canonical_vertex_count"] == 3361
 

@@ -11,11 +11,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.database import get_db
 from app.geometry.mesh_io import load_mesh, mesh_to_json_payload, parse_aop_text, parse_obj_text, parse_ply_bytes, parse_stl_bytes
 from app.geometry.mesh_repair import repair_mesh
 from app.geometry.sample_limbs import generate_sample_limb
-from app.models import PatientCase
+from app.models import ClinicianUser, PatientCase
 from app.schemas import CaseCreate, CaseDetailOut, CaseUpdate, MeshAssetOut, PatientCaseOut, SampleLimbRequest
 from app.services import (
     assert_path_within_data_dir,
@@ -38,12 +39,23 @@ def list_cases(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=PatientCaseOut, status_code=201)
-def create_case(payload: CaseCreate, db: Session = Depends(get_db)):
+def create_case(
+    payload: CaseCreate,
+    db: Session = Depends(get_db),
+    current_user: ClinicianUser = Depends(get_current_user),
+):
     count = db.query(PatientCase).count() + 1
     case_code = f"AIP-{datetime.now(timezone.utc).year}-{count:03d}"
     while db.query(PatientCase).filter(PatientCase.case_code == case_code).first():
         count += 1
         case_code = f"AIP-{datetime.now(timezone.utc).year}-{count:03d}"
+
+    clinician_name = payload.prescribing_clinician
+    if clinician_name == "Dr. M. Rossi" and current_user.full_name:
+        clinician_name = current_user.full_name
+    tecnico_id = payload.tecnico_ortopedico_id
+    if tecnico_id == "TO-IT-04819" and current_user.signing_id:
+        tecnico_id = current_user.signing_id
 
     case = PatientCase(
         case_code=case_code,
@@ -62,10 +74,11 @@ def create_case(payload: CaseCreate, db: Session = Depends(get_db)):
         suspension_type=payload.suspension_type,
         soft_tissue_profile=payload.soft_tissue_profile,
         scanner_profile=payload.scanner_profile,
-        prescribing_clinician=payload.prescribing_clinician,
-        tecnico_ortopedico_id=payload.tecnico_ortopedico_id,
+        prescribing_clinician=clinician_name,
+        tecnico_ortopedico_id=tecnico_id,
         notes=payload.notes,
         status="intake",
+        created_by_user_id=current_user.id if current_user.id > 0 else None,
     )
     db.add(case)
     db.commit()

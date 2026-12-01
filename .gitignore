@@ -22,3 +22,9 @@ backend/data/
 .env.*
 .DS_Store
 Thumbs.db
+
+# Compiled desktop binaries & release packages
+desktop/*.exe
+desktop/*.ico
+release/
+frontend.zip

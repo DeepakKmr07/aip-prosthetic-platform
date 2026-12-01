@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'aip_api_base_url';
 const AUTH_STORAGE_KEY = 'aip_api_basic_auth';
+const SESSION_TOKEN_KEY = 'aip_session_token';
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 export function normalizeApiBaseUrl(rawUrl) {
@@ -80,11 +81,51 @@ export function clearApiCredentials() {
   }
 }
 
+export function getSessionToken() {
+  try {
+    return window.sessionStorage.getItem(SESSION_TOKEN_KEY) || window.localStorage.getItem(SESSION_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSessionToken(token, remember = false) {
+  try {
+    window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    window.localStorage.removeItem(SESSION_TOKEN_KEY);
+    if (token) {
+      if (remember) {
+        window.localStorage.setItem(SESSION_TOKEN_KEY, token);
+      } else {
+        window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+      }
+    }
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+export function clearSessionToken() {
+  try {
+    window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    window.localStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch {
+    // ignore storage restriction
+  }
+}
+
 function buildAuthHeaders(existingHeaders = {}) {
   const headers = new Headers(existingHeaders);
-  const token = getApiBasicToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Basic ${token}`);
+  if (!headers.has('Authorization')) {
+    const bearer = getSessionToken();
+    if (bearer) {
+      headers.set('Authorization', `Bearer ${bearer}`);
+    } else {
+      const basic = getApiBasicToken();
+      if (basic) {
+        headers.set('Authorization', `Basic ${basic}`);
+      }
+    }
   }
   return headers;
 }
@@ -156,6 +197,21 @@ export const api = {
     return getApiBaseUrl();
   },
   downloadFile,
+  authStatus: () => request('/api/auth/status'),
+  registerClinician: (payload) =>
+    request('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  loginClinician: (identifier, password) =>
+    request('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password }),
+    }),
+  getMe: () => request('/api/auth/me'),
+  logoutClinician: () => request('/api/auth/logout', { method: 'POST' }),
   getSpecs: (lang = 'en') => request(`/api/meta/specs?lang=${encodeURIComponent(lang)}`),
   listCases: () => request('/api/cases'),
   getCase: (id) => request(`/api/cases/${id}`),

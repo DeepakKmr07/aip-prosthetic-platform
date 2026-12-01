@@ -259,3 +259,43 @@ class TrainModelRequest(BaseModel):
     amputation_level: Literal["tt", "tf"] = "tt"
     tier: Literal["tier1_pca_adm", "tier2_bayesian_ssm"] = "tier1_pca_adm"
     n_components: int = Field(4, ge=2, le=12)
+
+
+class UserRegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=128)
+    email: str | None = Field(default=None, max_length=254)
+    signing_id: str | None = Field(default=None, max_length=64)
+    role: Literal["physician", "tecnico_ortopedico", "clinician"] = "clinician"
+    facility_name: str = Field(default="", max_length=128)
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class UserLoginRequest(BaseModel):
+    identifier: str = Field(..., min_length=2, max_length=254)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    full_name: str
+    email: str | None
+    signing_id: str | None
+    role: str
+    facility_name: str
+    is_active: bool
+    created_at: datetime
+    last_login_at: datetime | None
+
+
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_at: datetime
+    user: UserOut
+
+
+class AuthStatusResponse(BaseModel):
+    auth_required: bool = True
+    has_users: bool
+    registration_open: bool = True
