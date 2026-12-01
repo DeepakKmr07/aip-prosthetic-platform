@@ -47,7 +47,7 @@ export default function App() {
   const [datasetsSummary, setDatasetsSummary] = useState(null);
   const [localSlicers, setLocalSlicers] = useState(null);
   const [showDataLab, setShowDataLab] = useState(false);
-  const [backendOnline, setBackendOnline] = useState(true);
+  const [backendOnline, setBackendOnline] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [showServerModal, setShowServerModal] = useState(false);
   const [serverUrlInput, setServerUrlInput] = useState(() => getApiBaseUrl());
@@ -635,12 +635,14 @@ export default function App() {
               <ExternalLink className="w-3 h-3" />
             </a>
 
-            <button
-              onClick={() => setShowDataLab(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition"
-            >
-              <Database className="w-3.5 h-3.5" /> {t('dataLabBtn')}
-            </button>
+            {backendOnline && !authRequired && (
+              <button
+                onClick={() => setShowDataLab(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition"
+              >
+                <Database className="w-3.5 h-3.5" /> {t('dataLabBtn')}
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -809,7 +811,7 @@ export default function App() {
         </aside>
       </main>
 
-      {showDataLab && (
+      {showDataLab && backendOnline && !authRequired && (
         <Suspense fallback={null}>
           <DataAiLabModal
             open={showDataLab}

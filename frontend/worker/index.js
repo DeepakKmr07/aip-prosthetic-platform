@@ -1,10 +1,8 @@
 /**
- * Edge HTTP Basic Authentication gate for AiP Clinical Studio & Explorer
- * Deployed on Cloudflare Workers Static Assets ($0 Free Tier) using encrypted Secrets.
+ * Edge Static Asset Router & Security Header Guard for AiP Clinical Studio & Explorer
+ * Public UI routes (/, /explorer) are accessible to visitors, while source/dev paths stay blocked
+ * and all backend/clinical/dev APIs remain protected by HTTP Basic Auth on the Python server.
  */
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -13,78 +11,28 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
-function timingSafeEqualStr(a, b) {
-  const aBytes = encoder.encode(a);
-  const bBytes = encoder.encode(b);
-  if (aBytes.byteLength !== bBytes.byteLength) {
-    return !crypto.subtle.timingSafeEqual(aBytes, aBytes);
-  }
-  return crypto.subtle.timingSafeEqual(aBytes, bBytes);
-}
-
-function parseBasicAuth(headerValue) {
-  if (!headerValue || !headerValue.toLowerCase().startsWith('basic ')) {
-    return null;
-  }
-  const encoded = headerValue.slice(6).trim();
-  if (!encoded) return null;
-  try {
-    const binary = atob(encoded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    const decoded = decoder.decode(bytes);
-    const sep = decoded.indexOf(':');
-    if (sep === -1) return null;
-    return {
-      user: decoded.slice(0, sep),
-      pass: decoded.slice(sep + 1),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function unauthorizedResponse() {
-  return new Response('Authentication required', {
-    status: 401,
-    headers: {
-      'WWW-Authenticate': 'Basic realm="AiP Clinical Studio", charset="UTF-8"',
-      'Cache-Control': 'no-store',
-      ...SECURITY_HEADERS,
-    },
-  });
-}
+const BLOCKED_DEV_PREFIXES = ['/worker/', '/scripts/', '/backend/', '/.git', '/.env', '/.cloudflare'];
 
 export default {
   async fetch(request, env) {
-    const expectedUser = (env.AUTH_USER || '').trim();
-    const expectedPass = env.AUTH_PASSWORD || '';
+    const url = new URL(request.url);
+    const lowerPath = url.pathname.toLowerCase();
 
-    // Fail closed if edge auth secrets have not been provisioned
-    if (!expectedUser || !expectedPass) {
-      return new Response('Authentication secrets not configured', {
-        status: 503,
+    // Block accidental exposure of source maps, hidden dotfiles, or dev paths
+    if (
+      lowerPath.endsWith('.map') ||
+      BLOCKED_DEV_PREFIXES.some((prefix) => lowerPath.startsWith(prefix))
+    ) {
+      return new Response('Not found', {
+        status: 404,
         headers: { 'Cache-Control': 'no-store', ...SECURITY_HEADERS },
       });
     }
 
-    const creds = parseBasicAuth(request.headers.get('authorization'));
-    if (!creds) {
-      return unauthorizedResponse();
-    }
-
-    const userOk = timingSafeEqualStr(creds.user, expectedUser);
-    const passOk = timingSafeEqualStr(creds.pass, expectedPass);
-    if ((userOk & passOk) !== 1) {
-      return unauthorizedResponse();
-    }
-
-    const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) {
+    // Keep /api/* deterministic on static Workers origin
+    if (lowerPath.startsWith('/api/')) {
       return new Response(
-        JSON.stringify({ detail: 'Static Cloudflare Worker frontend: connect your local or tunnel Python FastAPI backend.' }),
+        JSON.stringify({ detail: 'Static Cloudflare Worker frontend: connect your authenticated Python FastAPI backend.' }),
         {
           status: 404,
           headers: {
@@ -96,23 +44,12 @@ export default {
       );
     }
 
-    const forwardHeaders = new Headers(request.headers);
-    forwardHeaders.delete('authorization');
-    const assetRequest = new Request(request.url, {
-      method: request.method,
-      headers: forwardHeaders,
-    });
-
-    const assetResponse = await env.ASSETS.fetch(assetRequest);
+    const assetResponse = await env.ASSETS.fetch(request);
     const responseHeaders = new Headers(assetResponse.headers);
     for (const [key, val] of Object.entries(SECURITY_HEADERS)) {
       if (!responseHeaders.has(key)) {
         responseHeaders.set(key, val);
       }
-    }
-    const contentType = responseHeaders.get('content-type') || '';
-    if (contentType.includes('text/html')) {
-      responseHeaders.set('Cache-Control', 'private, no-store');
     }
 
     return new Response(assetResponse.body, {

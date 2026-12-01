@@ -41,8 +41,6 @@ const workerConfig = {
   },
   env: {
     ASSETS: { type: 'assets' },
-    AUTH_USER: { type: 'secret' },
-    AUTH_PASSWORD: { type: 'secret' },
   },
   manifest: {
     type: 'complete',
