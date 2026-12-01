@@ -9,6 +9,8 @@ venv/
 # Node / Vite build outputs
 frontend/node_modules/
 frontend/dist/
+frontend/.cloudflare/
+.cloudflare/
 
 # Local clinic database, scans, exports, and slicer artifacts (GDPR & storage hygiene)
 backend/data/
