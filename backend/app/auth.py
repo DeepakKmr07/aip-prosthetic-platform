@@ -287,8 +287,13 @@ def _check_optional_env_basic_auth(auth_header: str, db: Session) -> ClinicianUs
     )
 
 
+def is_auth_required() -> bool:
+    """Return True only when clinician authentication gate is explicitly enabled."""
+    return os.environ.get("AIP_REQUIRE_AUTH", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> ClinicianUser:
-    """Require valid Bearer clinician session (or valid env-configured Basic Auth)."""
+    """Resolve authenticated clinician session, or open-access operator when auth is disabled."""
     auth_header = request.headers.get("authorization", "")
 
     if auth_header.lower().startswith("bearer "):
@@ -305,6 +310,24 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> Clinici
         request.state.auth_user = basic_user
         request.state.auth_session = None
         return basic_user
+
+    if not is_auth_required():
+        open_user = ClinicianUser(
+            id=0,
+            full_name="Dr. M. Rossi",
+            email=None,
+            signing_id="TO-IT-04819",
+            role="clinician",
+            facility_name="AiP Open Clinical Studio",
+            password_salt="",
+            password_hash="",
+            is_active=True,
+            created_at=utcnow(),
+            last_login_at=None,
+        )
+        request.state.auth_user = open_user
+        request.state.auth_session = None
+        return open_user
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

@@ -343,6 +343,7 @@ def test_cam_slicer_middleware_and_printer_dispatch_bridge(monkeypatch: pytest.M
 def test_optional_basic_auth_guard_for_public_hosting(monkeypatch: pytest.MonkeyPatch):
     import base64
 
+    monkeypatch.setenv("AIP_REQUIRE_AUTH", "true")
     monkeypatch.setenv("AIP_BASIC_AUTH_USER", "clinician")
     monkeypatch.setenv("AIP_BASIC_AUTH_PASSWORD", "P@ss:word#1")
 
@@ -433,7 +434,8 @@ def test_adversarial_ssrf_parser_bombs_path_containment_and_headers(monkeypatch:
         assert r.headers.get("referrer-policy") == "no-referrer"
 
 
-def test_clinician_account_registration_email_and_doctor_id_flow():
+def test_clinician_account_registration_email_and_doctor_id_flow(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AIP_REQUIRE_AUTH", "true")
     with TestClient(app) as client:
         # 1. All clinical & dev endpoints fail closed unauthenticated
         for protected in ("/api/cases", "/api/datasets/summary", "/api/cam/slicers"):

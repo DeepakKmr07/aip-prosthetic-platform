@@ -89,14 +89,38 @@ export default function App() {
   }, [lang]);
 
   const loadBootstrap = useCallback(async () => {
+    let statusRes;
     try {
-      await api.authStatus();
+      statusRes = await api.authStatus();
       setBackendOnline(true);
     } catch (err) {
-      setBackendOnline(false);
-      setAuthRequired(false);
-      setCurrentUser(null);
-      throw err;
+      // If a stale localhost override is saved in localStorage when visiting Cloudflare, fall back to same-origin
+      if (getApiBaseUrl()) {
+        setApiBaseUrl('');
+        try {
+          statusRes = await api.authStatus();
+          setBackendOnline(true);
+        } catch (fallbackErr) {
+          setBackendOnline(false);
+          setAuthRequired(false);
+          setCurrentUser(null);
+          throw fallbackErr;
+        }
+      } else {
+        setBackendOnline(false);
+        setAuthRequired(false);
+        setCurrentUser(null);
+        throw err;
+      }
+    }
+
+    const requiresAuth = Boolean(statusRes?.auth_required);
+    setAuthRequired(requiresAuth);
+
+    if (!requiresAuth) {
+      setShowAuthModal(false);
+      await loadClinicalData();
+      return;
     }
 
     try {
@@ -204,11 +228,11 @@ export default function App() {
     }
   };
 
-  // Refresh localized specs when language changes while authenticated
+  // Refresh localized specs when language changes while backend is connected
   useEffect(() => {
-    if (!currentUser) return;
+    if (!backendOnline || (authRequired && !currentUser)) return;
     api.getSpecs(lang).then(setSpecs).catch(() => {});
-  }, [lang, currentUser]);
+  }, [lang, backendOnline, authRequired, currentUser]);
 
   const refreshActiveCase = useCallback(async (id = activeCaseId) => {
     if (!id) return;
@@ -724,7 +748,7 @@ export default function App() {
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ) : backendOnline ? (
+            ) : backendOnline && authRequired ? (
               <button
                 type="button"
                 onClick={() => setShowAuthModal(true)}
@@ -735,7 +759,7 @@ export default function App() {
               </button>
             ) : null}
 
-            {backendOnline && currentUser && (
+            {backendOnline && (!authRequired || currentUser) && (
               <button
                 onClick={() => setShowDataLab(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-semibold transition"
@@ -784,6 +808,7 @@ export default function App() {
           cases={cases}
           activeCaseId={activeCaseId}
           currentUser={currentUser}
+          authRequired={authRequired}
           onRequireAuth={() => setShowAuthModal(true)}
           onSelectCase={(id) => {
             setActiveCaseId(id);
@@ -825,7 +850,7 @@ export default function App() {
 
         {/* Right Layer Control Panel */}
         <aside className="w-full lg:w-[390px] shrink-0 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 overflow-y-auto lg:h-[calc(100vh-100px)]">
-          {!currentUser && backendOnline ? (
+          {authRequired && !currentUser && backendOnline ? (
             <div className="p-4 text-center space-y-3">
               <p className="text-xs text-stone-600">{t('authLockedPrompt')}</p>
               <button
@@ -925,7 +950,7 @@ export default function App() {
         </aside>
       </main>
 
-      {showDataLab && backendOnline && currentUser && (
+      {showDataLab && backendOnline && (!authRequired || currentUser) && (
         <Suspense fallback={null}>
           <DataAiLabModal
             open={showDataLab}

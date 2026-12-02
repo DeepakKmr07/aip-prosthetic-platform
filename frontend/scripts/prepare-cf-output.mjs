@@ -31,6 +31,14 @@ const rootConfig = {
   buildContext: { isPreview: false },
 };
 
+const backendOrigin = (process.env.AIP_BACKEND_ORIGIN || '').trim().replace(/\/+$/, '');
+const envBindings = {
+  ASSETS: { type: 'assets' },
+};
+if (backendOrigin) {
+  envBindings.BACKEND_ORIGIN = { type: 'text', value: backendOrigin };
+}
+
 const workerConfig = {
   name: 'aip-studio',
   compatibilityDate: '2026-11-27',
@@ -39,9 +47,7 @@ const workerConfig = {
     notFoundHandling: 'single-page-application',
     runWorkerFirst: true,
   },
-  env: {
-    ASSETS: { type: 'assets' },
-  },
+  env: envBindings,
   manifest: {
     type: 'complete',
     mainModule: 'worker.js',

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: aip-clinical-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: AIP_REQUIRE_AUTH
+        value: "false"
+      - key: AIP_DATA_DIR
+        value: /tmp/aip-data

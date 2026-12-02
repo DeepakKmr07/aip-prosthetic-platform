@@ -13,9 +13,10 @@ from app.main import app
 
 def test_full_six_layer_clinical_workflow():
     with TestClient(app) as client:
-        # Health & auth status stay accessible for login UI bootstrap
+        # Health, open access mode, & specs
         assert client.get("/api/health").status_code == 200
-        assert client.get("/api/cases").status_code == 401
+        assert client.get("/api/auth/status").json()["auth_required"] is False
+        assert client.get("/api/cases").status_code == 200
 
         reg = client.post(
             "/api/auth/register",

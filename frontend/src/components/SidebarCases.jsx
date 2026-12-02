@@ -11,7 +11,7 @@ const STATUS_BADGE = {
   cam_ready: 'bg-emerald-100 text-emerald-900',
 };
 
-export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCreateCase, onDeleteCase, currentUser, onRequireAuth }) {
+export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCreateCase, onDeleteCase, currentUser, authRequired, onRequireAuth }) {
   const { t } = useI18n();
   const [showModal, setShowModal] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -37,7 +37,7 @@ export default function SidebarCases({ cases, activeCaseId, onSelectCase, onCrea
   const [submitting, setSubmitting] = useState(false);
 
   const openNewCaseModal = () => {
-    if (!currentUser && onRequireAuth) {
+    if (authRequired && !currentUser && onRequireAuth) {
       onRequireAuth();
       return;
     }

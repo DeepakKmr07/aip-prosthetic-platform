@@ -14,6 +14,7 @@ from app.auth import (
     find_user_by_identifier,
     get_current_user,
     hash_password,
+    is_auth_required,
     normalize_email,
     normalize_signing_id,
     record_login_failure,
@@ -30,7 +31,7 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 def auth_status(db: Session = Depends(get_db)):
     ensure_env_admin_user(db)
     count = db.query(ClinicianUser).filter(ClinicianUser.is_active.is_(True)).count()
-    return AuthStatusResponse(auth_required=True, has_users=count > 0, registration_open=True)
+    return AuthStatusResponse(auth_required=is_auth_required(), has_users=count > 0, registration_open=True)
 
 
 @router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
