@@ -15,10 +15,11 @@ $ErrorActionPreference = "SilentlyContinue"
 
 Write-Host "Uninstalling AiP Clinical Studio..." -ForegroundColor Yellow
 
-# Stop running launcher / backend processes inside InstallDir
-Get-Process -Name "AiPClinicalStudio" -ErrorAction SilentlyContinue | Stop-Process -Force
+# Stop running launcher / backend processes inside InstallDir (excluding this uninstaller process)
 Get-CimInstance Win32_Process | Where-Object {
-    $_.CommandLine -and $_.CommandLine -like "*$InstallDir*"
+    $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine -like "*$InstallDir*" -and (
+        $_.Name -like "python*" -or $_.Name -like "msedge*" -or $_.Name -like "chrome*"
+    )
 } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
 }

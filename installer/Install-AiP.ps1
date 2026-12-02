@@ -3,9 +3,9 @@
     Installs AiP Clinical Studio as a local Windows workstation desktop application.
 .DESCRIPTION
     Installs the application into %LOCALAPPDATA%\AiP Clinical Studio (no admin required),
-    creates an isolated Python virtual environment, compiles the native Windows launcher
-    executable (AiPClinicalStudio.exe), registers Desktop & Start Menu shortcuts, and
-    adds an Uninstall entry under Windows Installed Apps.
+    creates a Smart-App-Control-compatible Python virtual environment, registers Desktop &
+    Start Menu shortcuts with custom icon launching via signed pythonw.exe (zero console
+    window), and adds an Uninstall entry under Windows Installed Apps.
 #>
 [CmdletBinding()]
 param(
@@ -56,7 +56,6 @@ New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "frontend\dist"
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "desktop") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir "installer") | Out-Null
 
-# Copy backend code cleanly (preserve any existing user data/ folder)
 robocopy (Join-Path $SourceRoot "backend") (Join-Path $InstallDir "backend") /E /XD data __pycache__ .pytest_cache .venv venv /XF *.pyc *.db *.sqlite3 .env .env.* | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Failed copying backend files (robocopy exit $LASTEXITCODE)." }
 
@@ -66,48 +65,78 @@ if ($LASTEXITCODE -ge 8) { throw "Failed copying frontend bundle (robocopy exit 
 Copy-Item (Join-Path $SourceRoot "ai_prosthetic_socket_architecture_explorer.html") (Join-Path $InstallDir "ai_prosthetic_socket_architecture_explorer.html") -Force
 Copy-Item (Join-Path $SourceRoot "desktop\*") (Join-Path $InstallDir "desktop") -Force
 Copy-Item (Join-Path $SourceRoot "installer\Uninstall-AiP.ps1") (Join-Path $InstallDir "installer\Uninstall-AiP.ps1") -Force
-
-# 4. Provision isolated Python virtual environment
-$VenvDir = Join-Path $InstallDir ".venv"
-$VenvPy = Join-Path $VenvDir "Scripts\python.exe"
-if (-not $SkipVenvInstall) {
-    if (-not (Test-Path $VenvPy)) {
-        Write-Host "Creating isolated Python virtual environment..." -ForegroundColor Cyan
-        & python -m venv $VenvDir
-    }
-    Write-Host "Installing clinical Python packages (FastAPI, SciPy, NumPy, scikit-learn)..." -ForegroundColor Cyan
-    & $VenvPy -m pip install --upgrade pip --quiet
-    & $VenvPy -m pip install -r (Join-Path $InstallDir "backend\requirements.txt") --quiet
-} else {
-    Write-Host "Skipping venv pip install (-SkipVenvInstall specified)." -ForegroundColor Yellow
+foreach ($legacy in @((Join-Path $InstallDir "AiPClinicalStudio.exe"), (Join-Path $InstallDir "desktop\AiPClinicalStudio.exe"), (Join-Path $InstallDir "desktop\launcher.cs"))) {
+    if (Test-Path $legacy) { Remove-Item $legacy -Force }
 }
 
-# 5. Generate Windows Icon & compile native Windows desktop launcher (.exe)
+# 4. Provision Python environment (--system-site-packages preserves Smart-App-Control-trusted wheels if already present)
+function Test-PythonImport {
+    param([string]$PythonExe, [string]$ImportStmt)
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        cmd /c "`"$PythonExe`" -c `"$ImportStmt`" >nul 2>nul" | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
+$VenvDir = Join-Path $InstallDir ".venv"
+$VenvPy = Join-Path $VenvDir "Scripts\python.exe"
+$VenvPyw = Join-Path $VenvDir "Scripts\pythonw.exe"
+$SysPyw = Join-Path (Split-Path $pythonCmd.Source) "pythonw.exe"
+if (-not $SkipVenvInstall) {
+    $needsFreshVenv = -not (Test-Path $VenvPy)
+    if (-not $needsFreshVenv) {
+        Push-Location (Join-Path $InstallDir "backend")
+        try {
+            if (-not (Test-PythonImport -PythonExe $VenvPy -ImportStmt "import app.main")) {
+                $needsFreshVenv = $true
+            }
+        } finally {
+            Pop-Location
+        }
+    }
+    if ($needsFreshVenv) {
+        if (Test-Path $VenvDir) { Remove-Item $VenvDir -Recurse -Force }
+        Write-Host "Creating Python workstation environment..." -ForegroundColor Cyan
+        & python -m venv --system-site-packages $VenvDir
+    }
+    Push-Location (Join-Path $InstallDir "backend")
+    try {
+        if (-not (Test-PythonImport -PythonExe $VenvPy -ImportStmt "import fastapi, uvicorn, pydantic, pydantic_settings, sqlalchemy, multipart, numpy, scipy, sklearn, app.main")) {
+            Write-Host "Installing missing clinical Python packages..." -ForegroundColor Cyan
+            & $VenvPy -m pip install --upgrade pip --quiet
+            & $VenvPy -m pip install -r (Join-Path $InstallDir "backend\requirements.txt") --quiet
+        } else {
+            Write-Host "Verified trusted clinical Python packages cleanly." -ForegroundColor Green
+        }
+        if (-not (Test-PythonImport -PythonExe $VenvPy -ImportStmt "import app.main")) {
+            throw "Clinical backend self-test failed under $VenvPy."
+        }
+    } finally {
+        Pop-Location
+    }
+}
+
+$LauncherScript = Join-Path $InstallDir "desktop\launcher.pyw"
+$TargetPyw = if (Test-Path $VenvPyw) { $VenvPyw } else { $SysPyw }
+
+# 5. Generate Windows Icon
 $IcoPath = Join-Path $InstallDir "desktop\aip_studio.ico"
-$ExeTarget = Join-Path $InstallDir "AiPClinicalStudio.exe"
 if (-not (Test-Path $IcoPath)) {
     & python (Join-Path $InstallDir "desktop\generate_icon.py")
 }
-$PrebuiltExe = Join-Path $InstallDir "desktop\AiPClinicalStudio.exe"
-if (Test-Path $PrebuiltExe) {
-    Copy-Item $PrebuiltExe $ExeTarget -Force
-} else {
-    $csc = Get-ChildItem "C:\Windows\Microsoft.NET\Framework64" -Filter "csc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
-    if (-not $csc) { throw ".NET C# compiler (csc.exe) not found to build native desktop launcher." }
-    Write-Host "Compiling native desktop launcher AiPClinicalStudio.exe..." -ForegroundColor Cyan
-    & $csc /nologo /optimize+ /target:winexe /win32icon:$IcoPath /out:$ExeTarget /reference:System.Windows.Forms.dll (Join-Path $InstallDir "desktop\launcher.cs")
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $ExeTarget)) {
-        throw "Failed compiling AiPClinicalStudio.exe"
-    }
-}
 
-# 6. Register Start Menu & Desktop shortcuts
+# 6. Register Start Menu & Desktop shortcuts via signed pythonw.exe (windowless)
 $WshShell = New-Object -ComObject WScript.Shell
 $StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\AiP Clinical Studio"
 New-Item -ItemType Directory -Force -Path $StartMenuDir | Out-Null
 
 $AppShortcut = $WshShell.CreateShortcut((Join-Path $StartMenuDir "AiP Clinical Studio.lnk"))
-$AppShortcut.TargetPath = $ExeTarget
+$AppShortcut.TargetPath = $TargetPyw
+$AppShortcut.Arguments = "`"$LauncherScript`""
 $AppShortcut.WorkingDirectory = $InstallDir
 $AppShortcut.IconLocation = "$IcoPath,0"
 $AppShortcut.Description = "AiP Prosthetic Socket AI & Parametric CAD Studio"
@@ -124,7 +153,8 @@ $UninstShortcut.Save()
 if (-not $NoDesktopShortcut) {
     $DesktopDir = [Environment]::GetFolderPath("Desktop")
     $DesktopShortcut = $WshShell.CreateShortcut((Join-Path $DesktopDir "AiP Clinical Studio.lnk"))
-    $DesktopShortcut.TargetPath = $ExeTarget
+    $DesktopShortcut.TargetPath = $TargetPyw
+    $DesktopShortcut.Arguments = "`"$LauncherScript`""
     $DesktopShortcut.WorkingDirectory = $InstallDir
     $DesktopShortcut.IconLocation = "$IcoPath,0"
     $DesktopShortcut.Description = "AiP Prosthetic Socket AI & Parametric CAD Studio"
@@ -146,9 +176,9 @@ Set-ItemProperty -Path $RegPath -Name "NoRepair" -Value 1 -Type DWord
 Write-Host ""
 Write-Host "Installation complete!" -ForegroundColor Green
 Write-Host "Launch from Desktop / Start Menu: AiP Clinical Studio"
-Write-Host "App Executable : $ExeTarget"
-Write-Host "Clinical Data  : $(Join-Path $env:LOCALAPPDATA 'AiP Clinical Studio\data')"
+Write-Host "App Launcher  : $TargetPyw `"$LauncherScript`""
+Write-Host "Clinical Data : $(Join-Path $env:LOCALAPPDATA 'AiP Clinical Studio\data')"
 
 if ($LaunchAfterInstall) {
-    Start-Process -FilePath $ExeTarget
+    Start-Process -FilePath $TargetPyw -ArgumentList "`"$LauncherScript`""
 }
