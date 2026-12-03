@@ -1,7 +1,14 @@
+import { downloadDemoFile, handleDemoApiRequest } from './staticDemoFallback';
+
 const STORAGE_KEY = 'aip_api_base_url';
 const AUTH_STORAGE_KEY = 'aip_api_basic_auth';
 const SESSION_TOKEN_KEY = 'aip_session_token';
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+let demoFallbackActive = false;
+
+export function isDemoFallbackActive() {
+  return demoFallbackActive;
+}
 
 export function normalizeApiBaseUrl(rawUrl) {
   const trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
@@ -132,64 +139,97 @@ function buildAuthHeaders(existingHeaders = {}) {
 
 async function request(url, options = {}) {
   const base = getApiBaseUrl();
-  const res = await fetch(`${base}${url}`, {
-    ...options,
-    headers: buildAuthHeaders(options.headers),
-  });
-  if (!res.ok) {
-    let message = `Request failed (${res.status})`;
-    try {
-      const errBody = await res.json();
-      if (typeof errBody.detail === 'string') {
-        message = errBody.detail;
-      } else if (errBody.detail && errBody.detail.issues) {
-        message = `${errBody.detail.message}: ${errBody.detail.issues.join(' ')}`;
-      } else if (errBody.detail && errBody.detail.message) {
-        message = errBody.detail.message;
+  const isFallbackSafe = !url.startsWith('/api/auth/login') && !url.startsWith('/api/auth/register') && !url.startsWith('/api/auth/me');
+  try {
+    const res = await fetch(`${base}${url}`, {
+      ...options,
+      headers: buildAuthHeaders(options.headers),
+    });
+    if (!res.ok) {
+      if (isFallbackSafe && (res.status === 404 || res.status >= 500)) {
+        demoFallbackActive = true;
+        return handleDemoApiRequest(url, options);
       }
-    } catch {
-      // keep default status error
+      let message = `Request failed (${res.status})`;
+      try {
+        const errBody = await res.json();
+        if (typeof errBody.detail === 'string') {
+          message = errBody.detail;
+        } else if (errBody.detail && errBody.detail.issues) {
+          message = `${errBody.detail.message}: ${errBody.detail.issues.join(' ')}`;
+        } else if (errBody.detail && errBody.detail.message) {
+          message = errBody.detail.message;
+        }
+      } catch {
+        // keep default status error
+      }
+      const apiErr = new Error(message);
+      apiErr.status = res.status;
+      throw apiErr;
     }
-    const apiErr = new Error(message);
-    apiErr.status = res.status;
-    throw apiErr;
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      demoFallbackActive = false;
+      return res.json();
+    }
+    if (isFallbackSafe) {
+      demoFallbackActive = true;
+      return handleDemoApiRequest(url, options);
+    }
+    const err = new Error('Backend API did not return JSON');
+    err.status = 404;
+    throw err;
+  } catch (networkErr) {
+    if (isFallbackSafe && !networkErr.status) {
+      demoFallbackActive = true;
+      return handleDemoApiRequest(url, options);
+    }
+    throw networkErr;
   }
-  const ct = res.headers.get('content-type') || '';
-  if (ct.includes('application/json')) {
-    return res.json();
-  }
-  const err = new Error('Backend API did not return JSON');
-  err.status = 404;
-  throw err;
 }
 
 async function downloadFile(path, { defaultFilename = 'download.bin', openInNewTab = false } = {}) {
+  if (demoFallbackActive) {
+    return downloadDemoFile(path, { defaultFilename, openInNewTab });
+  }
   const base = getApiBaseUrl();
-  const res = await fetch(`${base}${path}`, {
-    method: 'GET',
-    headers: buildAuthHeaders(),
-  });
-  if (!res.ok) {
-    const err = new Error(`Download failed (${res.status})`);
-    err.status = res.status;
+  try {
+    const res = await fetch(`${base}${path}`, {
+      method: 'GET',
+      headers: buildAuthHeaders(),
+    });
+    if (!res.ok) {
+      if (res.status === 404 || res.status >= 500) {
+        demoFallbackActive = true;
+        return downloadDemoFile(path, { defaultFilename, openInNewTab });
+      }
+      const err = new Error(`Download failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
+    const blob = await res.blob();
+    const disp = res.headers.get('content-disposition') || '';
+    const match = disp.match(/filename="?([^";\n]+)"?/i);
+    const filename = match ? match[1] : defaultFilename;
+    const objUrl = URL.createObjectURL(blob);
+    if (openInNewTab) {
+      window.open(objUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(objUrl), 20000);
+  } catch (err) {
+    if (!err.status) {
+      demoFallbackActive = true;
+      return downloadDemoFile(path, { defaultFilename, openInNewTab });
+    }
     throw err;
   }
-  const blob = await res.blob();
-  const disp = res.headers.get('content-disposition') || '';
-  const match = disp.match(/filename="?([^";\n]+)"?/i);
-  const filename = match ? match[1] : defaultFilename;
-  const objUrl = URL.createObjectURL(blob);
-  if (openInNewTab) {
-    window.open(objUrl, '_blank', 'noopener,noreferrer');
-  } else {
-    const a = document.createElement('a');
-    a.href = objUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-  setTimeout(() => URL.revokeObjectURL(objUrl), 20000);
 }
 
 export const api = {

@@ -6,6 +6,7 @@ import {
   clearSessionToken,
   getApiBaseUrl,
   getApiBasicToken,
+  isDemoFallbackActive,
   setApiBaseUrl,
   setApiCredentials,
   setSessionToken,
@@ -719,7 +720,7 @@ export default function App() {
               title={getApiBaseUrl() || 'Same-origin'}
             >
               <Server className="w-3.5 h-3.5" />
-              <span>{backendOnline ? t('serverConnBtn') : t('serverOfflineShort')}</span>
+              <span>{backendOnline ? (isDemoFallbackActive() ? 'Cloud Demo' : t('serverConnBtn')) : t('serverOfflineShort')}</span>
             </button>
 
             <a
